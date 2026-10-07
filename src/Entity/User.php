@@ -1,0 +1,273 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\UserRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+
+#[ORM\Entity(repositoryClass: UserRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
+class User implements UserInterface, PasswordAuthenticatedUserInterface
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 180)]
+    private ?string $email = null;
+
+    /**
+     * @var list<string> The user roles
+     */
+    #[ORM\Column]
+    private array $roles = [];
+
+    /**
+     * @var string The hashed password
+     */
+    #[ORM\Column]
+    private ?string $password = null;
+
+    
+    #[ORM\Column(length: 255)]
+    private ?string $username = null;
+
+
+    #[ORM\Column]
+    private ?\DateTimeImmutable $created_at = null;
+
+
+    #[ORM\Column]
+    private ?\DateTimeImmutable $cgu_validated_at = null;
+
+
+    #[ORM\Column(nullable: true)]
+    private ?bool $is_verified = null;
+
+    
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $inactivated_at = null;
+
+    /**
+     * @var Collection<int, Filter>
+     */
+    #[ORM\OneToMany(targetEntity: Filter::class, mappedBy: 'user_id_id')]
+    private Collection $filters;
+
+    #[ORM\OneToOne(mappedBy: 'follower_id', cascade: ['persist', 'remove'])]
+    private ?Follow $follow = null;
+
+    public function __construct()
+    {
+        $this->filters = new ArrayCollection();
+    }
+
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(string $email): static
+    {
+        $this->email = $email;
+
+        return $this;
+    }
+
+    public function getUsername(): ?string
+    {
+        return $this->username;
+    }
+
+    public function setUsername(string $username): static
+    {
+        $this->username = $username;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): ?\DateTimeImmutable
+    {
+        return $this->created_at;
+    }
+
+    public function setCreatedAt(\DateTimeImmutable $created_at): static
+    {
+        $this->created_at = $created_at;
+
+        return $this;
+    }
+
+    public function getCguValidatedAt(): ?\DateTimeImmutable
+    {
+        return $this->cgu_validated_at;
+    }
+
+    public function setCguValidatedAt(\DateTimeImmutable $cgu_validated_at): static
+    {
+        $this->cgu_validated_at = $cgu_validated_at;
+
+        return $this;
+    }
+
+    public function getIsVerified(): ?bool
+    {
+        return $this->is_verified;
+    }
+
+    public function setIsVerified(?bool $is_verified): static
+    {
+        $this->is_verified = $is_verified;
+
+        return $this;
+    }
+
+    public function getInactivatedAt(): ?\DateTimeImmutable
+    {
+        return $this->inactivated_at;
+    }
+
+    public function setInactivatedAt(?\DateTimeImmutable $inactivated_at): static
+    {
+        $this->inactivated_at = $inactivated_at;
+
+        return $this;
+    }
+
+
+    /**
+     * A visual identifier that represents this user.
+     *
+     * @see UserInterface
+     */
+    public function getUserIdentifier(): string
+    {
+        return (string) $this->email;
+    }
+
+    /**
+     * @see UserInterface
+     */
+    public function getRoles(): array
+    {
+        $roles = $this->roles;
+        // guarantee every user at least has ROLE_USER
+        $roles[] = 'ROLE_USER';
+
+        return array_unique($roles);
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    public function setRoles(array $roles): static
+    {
+        $allowed = ['ROLE_USER', 'USER_ADMIN'];
+
+        if (!empty(array_diff($roles, $allowed))) {
+            throw new \InvalidArgumentException('Invalid roles provided.');
+        } else{
+            $this->roles = $roles;
+        }
+
+
+        return $this;
+    }
+
+    /**
+     * @see PasswordAuthenticatedUserInterface
+     */
+    public function getPassword(): ?string
+    {
+        return $this->password;
+    }
+
+    public function setPassword(string $password): static
+    {
+        $this->password = $password;
+
+        return $this;
+    }
+
+    /**
+     * Ensure the session doesn't contain actual password hashes by CRC32C-hashing them, as supported since Symfony 7.3.
+     */
+    public function __serialize(): array
+    {
+        $data = (array) $this;
+        $data["\0" . __CLASS__ . "\0password"] = hash('crc32c', $this->password);
+        
+        return $data;
+    }
+
+    /**
+     * @return Collection<int, Filter>
+     */
+    public function getFilters(): Collection
+    {
+        return $this->filters;
+    }
+
+    public function addFilter(Filter $filter): static
+    {
+        if (!$this->filters->contains($filter)) {
+            $this->filters->add($filter);
+            $filter->setUserId($this);
+        }
+
+        return $this;
+    }
+
+    public function removeFilter(Filter $filter): static
+    {
+        if ($this->filters->removeElement($filter)) {
+            // set the owning side to null (unless already changed)
+            if ($filter->getUserId() === $this) {
+                $filter->setUserId(null);
+            }
+        }
+
+        return $this;
+    }
+
+    public function getFollow(): ?Follow
+    {
+        return $this->follow;
+    }
+
+    public function setFollow(?Follow $follow): static
+    {
+        // unset the owning side of the relation if necessary
+        if ($follow === null && $this->follow !== null) {
+            $this->follow->setFollowerId(null);
+        }
+
+        // set the owning side of the relation if necessary
+        if ($follow !== null && $follow->getFollowerId() !== $this) {
+            $follow->setFollowerId($this);
+        }
+
+        $this->follow = $follow;
+
+        return $this;
+    }
+
+
+
+}
+
+
+
+
+
