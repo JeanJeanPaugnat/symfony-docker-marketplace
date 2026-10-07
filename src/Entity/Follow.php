@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+
+use App\Entity\User;
 use App\Repository\FollowRepository;
 use Doctrine\ORM\Mapping as ORM;
 
