@@ -35,6 +35,10 @@ class RegistrationController extends AbstractController
             // encode the plain password
             $user->setPassword($userPasswordHasher->hashPassword($user, $plainPassword));
 
+            $now = new \DateTimeImmutable();
+            $user->setCreatedAt($now);
+            $user->setCguValidatedAt($now);
+
             $entityManager->persist($user);
             $entityManager->flush();
 
