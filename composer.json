@@ -14,7 +14,7 @@
         "doctrine/orm": "^3.7",
         "easycorp/easyadmin-bundle": "^5.7",
         "knpuniversity/oauth2-client-bundle": "^2.20",
-        "league/oauth2-google": "*",
+        "league/oauth2-google": "^5.0",
         "symfony/asset": "8.1.*",
         "symfony/console": "8.1.*",
         "symfony/dotenv": "8.1.*",
