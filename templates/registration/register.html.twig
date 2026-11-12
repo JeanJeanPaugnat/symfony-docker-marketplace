@@ -1,0 +1,132 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription - Sketch Shop{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div class="w-full max-w-md bg-[#161618] p-8 sm:p-10">
+        
+        {# En-tête / Logo #}
+        <div class="flex items-center justify-center gap-2 mb-8">
+            <span class="text-3xl font-extrabold tracking-tight text-white">Sketch</span>
+            {# Emplacement logo - ex: <img src="{{ asset('logo-sketch.png') }}" alt="Logo" class="h-8 w-auto"> #}
+            <span class="text-3xl font-extrabold tracking-tight text-white">Shop</span>
+        </div>
+
+        {# Erreurs flash de vérification d'email #}
+        {% for flash_error in app.flashes('verify_email_error') %}
+            <div class="mb-6 p-3.5 bg-red-950/40 text-red-400 text-xs flex items-center gap-2.5">
+                <svg class="w-4 h-4 shrink-0 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <span>{{ flash_error }}</span>
+            </div>
+        {% endfor %}
+
+        {# Erreurs globales du formulaire #}
+        {% if form_errors(registrationForm) %}
+            <div class="mb-6 p-3.5 bg-red-950/40 text-red-400 text-xs">
+                {{ form_errors(registrationForm) }}
+            </div>
+        {% endif %}
+
+        {{ form_start(registrationForm, {'attr': {'class': 'space-y-5', 'novalidate': 'novalidate'}}) }}
+            
+            {# Champ Email #}
+            <div>
+                <label for="{{ registrationForm.email.vars.id }}" class="block text-xs font-semibold tracking-wider text-neutral-300 uppercase mb-2">
+                    VOTRE EMAIL<span class="text-purple-500 ml-0.5">*</span>
+                </label>
+                {{ form_widget(registrationForm.email, {
+                    'attr': {
+                        'placeholder': 'johndoe@mail.com',
+                        'class': 'w-full px-4 py-3 bg-[#242426] text-white placeholder-neutral-500 focus:ring-1 focus:ring-purple-500 focus:outline-none transition-colors text-sm',
+                        'autocomplete': 'email'
+                    }
+                }) }}
+                {% for error in registrationForm.email.vars.errors %}
+                    <p class="text-red-400 text-xs mt-1.5">{{ error.message }}</p>
+                {% endfor %}
+            </div>
+
+            {# Champ Username #}
+            <div>
+                <label for="{{ registrationForm.username.vars.id }}" class="block text-xs font-semibold tracking-wider text-neutral-300 uppercase mb-2">
+                    VOTRE NOM D'UTILISATEUR<span class="text-purple-500 ml-0.5">*</span>
+                </label>
+                {{ form_widget(registrationForm.username, {
+                    'attr': {
+                        'placeholder': 'johndoe',
+                        'class': 'w-full px-4 py-3 bg-[#242426] text-white placeholder-neutral-500 focus:ring-1 focus:ring-purple-500 focus:outline-none transition-colors text-sm',
+                        'autocomplete': 'username'
+                    }
+                }) }}
+                {% for error in registrationForm.username.vars.errors %}
+                    <p class="text-red-400 text-xs mt-1.5">{{ error.message }}</p>
+                {% endfor %}
+            </div>
+
+            {# Champ Mot de passe avec toggle #}
+            <div>
+                <label for="{{ registrationForm.plainPassword.vars.id }}" class="block text-xs font-semibold tracking-wider text-neutral-300 uppercase mb-2">
+                    VOTRE MOT DE PASSE<span class="text-purple-500 ml-0.5">*</span>
+                </label>
+                <div class="relative">
+                    {{ form_widget(registrationForm.plainPassword, {
+                        'attr': {
+                            'placeholder': '••••••••••',
+                            'class': 'w-full px-4 py-3 pr-11 bg-[#242426] text-white placeholder-neutral-500 focus:ring-1 focus:ring-purple-500 focus:outline-none transition-colors text-sm',
+                            'autocomplete': 'new-password'
+                        }
+                    }) }}
+                    <button 
+                        type="button" 
+                        onclick="const p = document.getElementById('{{ registrationForm.plainPassword.vars.id }}'); p.type = p.type === 'password' ? 'text' : 'password';"
+                        class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-neutral-200 transition-colors cursor-pointer"
+                        title="Afficher/Masquer le mot de passe"
+                        aria-label="Afficher/Masquer le mot de passe"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                    </button>
+                </div>
+                {% for error in registrationForm.plainPassword.vars.errors %}
+                    <p class="text-red-400 text-xs mt-1.5">{{ error.message }}</p>
+                {% endfor %}
+            </div>
+
+            {# Case Conditions d'utilisation #}
+            <div>
+                <div class="flex items-start gap-3 pt-1">
+                    {{ form_widget(registrationForm.agreeTerms, {
+                        'attr': {
+                            'class': 'mt-0.5 w-4 h-4 bg-[#242426] text-purple-600 focus:ring-purple-500 focus:ring-offset-[#161618] cursor-pointer accent-purple-600'
+                        }
+                    }) }}
+                    <label for="{{ registrationForm.agreeTerms.vars.id }}" class="text-xs text-neutral-300 leading-snug cursor-pointer select-none">
+                        J'accepte les conditions d'utilisation<span class="text-purple-500 ml-0.5">*</span>
+                    </label>
+                </div>
+                {% for error in registrationForm.agreeTerms.vars.errors %}
+                    <p class="text-red-400 text-xs mt-1.5">{{ error.message }}</p>
+                {% endfor %}
+            </div>
+
+            {# Bouton de validation et lien #}
+            <div class="flex items-center justify-between pt-2">
+                <a href="{{ path('app_login') }}" class="text-xs text-neutral-400 hover:text-purple-400 transition-colors">
+                    Déjà un compte ? Se connecter
+                </a>
+                <button 
+                    type="submit" 
+                    class="bg-[#8257e5] hover:bg-[#7245d8] text-white font-medium px-6 py-2.5 rounded-lg text-sm transition-all duration-200 shadow-md hover:shadow-purple-500/20 active:scale-[0.98] cursor-pointer"
+                >
+                    S'inscrire
+                </button>
+            </div>
+        {{ form_end(registrationForm) }}
+    </div>
+</div>
+{% endblock %}
