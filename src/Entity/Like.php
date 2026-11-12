@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Entity\Filter;
+use App\Entity\User;
 use App\Repository\LikeRepository;
 use Doctrine\ORM\Mapping as ORM;
 
