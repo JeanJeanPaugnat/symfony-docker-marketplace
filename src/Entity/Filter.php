@@ -21,18 +21,21 @@ class Filter
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 255, nullable: true)]
     private ?string $thumbnail_extension = null;
 
-    #[ORM\Column]
+    #[ORM\Column(nullable: true)]
     private ?int $downloads_count = null;
 
-    #[ORM\Column]
+    #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'filters')]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $user_id = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $filename = null;
 
     public function getId(): ?int
     {
@@ -108,6 +111,18 @@ class Filter
     public function setUserId(?User $user_id): static
     {
         $this->user_id = $user_id;
+
+        return $this;
+    }
+
+    public function getFilename(): ?string
+    {
+        return $this->filename;
+    }
+
+    public function setFilename(string $filename): static
+    {
+        $this->filename = $filename;
 
         return $this;
     }
