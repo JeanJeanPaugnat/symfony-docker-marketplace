@@ -27,13 +27,14 @@ class FilterController extends AbstractController
         return $this->json($filters);
     }
 
-    #[Route('/filter/:id', name: 'app_get_filter', methods:'GET')]
+    #[Route('/filter/{id}', name: 'app_get_filter', methods:'GET')]
     public function getFilters(FilterRepository $FilterRepository, int $id): Response
     {
         $filter = $FilterRepository->find($id);
         if (!$filter) {
             throw $this->createNotFoundException('Filter not found');
         }
+        dd($filter);
         
         return $this->json($filter);
     }
