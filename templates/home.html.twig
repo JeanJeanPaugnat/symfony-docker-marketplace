@@ -33,17 +33,14 @@
 
         </section>
         
-        <section class="order border-white/10 bg-[#161618] p-6 sm:p-8" aria-labelledby="home-heading">
-            {% for filter in filters %}
-                <article>
-                    <h2>{{ filter.title }}</h2>
-                    <p>{{ filter.description }}</p>
-                </article>
-            {% else %}
-                <p>Aucun filtre pour le moment.</p>
-            {% endfor %}
-
-
+        <section class="border border-white/10 bg-[#161618] p-6 sm:p-8" aria-label="Filtres disponibles">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {% for filter in filters %}
+                    {{ include('filter/index.html.twig', { filter: filter }) }}
+                {% else %}
+                    <p class="text-sm text-neutral-400">Aucun filtre pour le moment.</p>
+                {% endfor %}
+            </div>
         </section>
 
     </main>
