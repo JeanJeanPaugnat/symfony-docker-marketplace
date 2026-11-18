@@ -9,7 +9,7 @@ use App\Repository\FilterRepository;
 
 class HomeController extends AbstractController
 {
-    #[Route('/home', name: 'home_page')]
+    #[Route('/', name: 'home_page')]
     public function index(FilterRepository $FilterRepository): Response
     {
         

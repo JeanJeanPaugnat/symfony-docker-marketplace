@@ -24,9 +24,6 @@ class Filter
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 255, nullable: false)]
-    private ?string $thumbnail_extension = null;
-
     #[ORM\Column(nullable: true)]
     private ?int $downloads_count = null;
 
@@ -79,18 +76,6 @@ class Filter
     public function setDescription(?string $description): static
     {
         $this->description = $description;
-
-        return $this;
-    }
-
-    public function getThumbnailExtension(): ?string
-    {
-        return $this->thumbnail_extension;
-    }
-
-    public function setThumbnailExtension(string $thumbnail_extension): static
-    {
-        $this->thumbnail_extension = $thumbnail_extension;
 
         return $this;
     }
