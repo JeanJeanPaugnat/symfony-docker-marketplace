@@ -17,9 +17,11 @@ class UserController extends AbstractController
             throw $this->createNotFoundException('User not found');
         }
 
+        $currentUser = $this->getUser();
+
         return $this->render('profile/index.html.twig', [
             'profileUser' => $user,
-            'isOwnProfile' => $this->getUser()->getUserIdentifier() === $user->getUserIdentifier(),
+            'isOwnProfile' => $currentUser !== null && $currentUser->getUserIdentifier() === $user->getUserIdentifier(),
         ]);
     }
 }
