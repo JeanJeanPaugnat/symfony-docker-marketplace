@@ -14,6 +14,8 @@ class HomeController extends AbstractController
     {
         
         $filters = $FilterRepository->findAll();
+        // dd($filters);
+
 
         return $this->render('home.html.twig', [
             'filters' => $filters,

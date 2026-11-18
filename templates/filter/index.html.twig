@@ -1,5 +1,28 @@
-{% extends 'base.html.twig' %}
+<article class="overflow-hidden rounded-xl border border-white/10 bg-[#161618] shadow-lg shadow-black/20">
+    <img
+        src="{{ thumbnail|default(asset('logo-sketch.png')) }}"
+        alt="Aperçu de {{ filter.title }}"
+        class="aspect-[16/10] w-full bg-black object-cover"
+        loading="lazy"
+    >
 
-{% block title %}Filter - Sketch Shop{% endblock %}
+    <div class="p-4">
+        <h2 class="truncate text-lg font-semibold text-white">{{ filter.title }}</h2>
+            <a href="{{ path('app_user_profile', {id: filter.userId.id}) }}" class="mt-1 inline-block text-sm text-neutral-400 hover:text-purple-300">
+                par {{ filter.userId.username }}
+            </a>
+            <p class="mt-1 text-sm text-neutral-400">par Utilisateur inconnu</p>
+        {% endif %}
 
-{% block body %}
+        <p class="mt-3 min-h-12 text-sm leading-6 text-neutral-400 line-clamp-2">
+            {{ filter.description|default('Aucune description disponible.') }}
+        </p>
+
+        <div class="mt-4 flex items-center gap-2 text-sm text-neutral-400">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
+            </svg>
+            <span>{{ filter.downloadsCount|default(0) }} téléchargements</span>
+        </div>
+    </div>
+</article>
