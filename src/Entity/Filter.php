@@ -3,7 +3,10 @@
 namespace App\Entity;
 
 use App\Entity\User;
+use App\Entity\Like;
 use App\Repository\FilterRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -21,7 +24,7 @@ class Filter
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(length: 255, nullable: false)]
     private ?string $thumbnail_extension = null;
 
     #[ORM\Column(nullable: true)]
@@ -36,6 +39,20 @@ class Filter
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $filename = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $thumbnail_filename = null;
+
+    /**
+     * @var Collection<int, Like>
+     */
+    #[ORM\OneToMany(targetEntity: Like::class, mappedBy: 'filter_id')]
+    private Collection $likes;
+
+    public function __construct()
+    {
+        $this->likes = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -123,6 +140,36 @@ class Filter
     public function setFilename(string $filename): static
     {
         $this->filename = $filename;
+
+        return $this;
+    }
+
+    public function getThumbnailFilename(): ?string
+    {
+        return $this->thumbnail_filename;
+    }
+
+    public function setThumbnailFilename(?string $thumbnail_filename): static
+    {
+        $this->thumbnail_filename = $thumbnail_filename;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Like>
+     */
+    public function getLikes(): Collection
+    {
+        return $this->likes;
+    }
+
+    public function addLike(Like $like): static
+    {
+        if (!$this->likes->contains($like)) {
+            $this->likes->add($like);
+            $like->setFilterId($this);
+        }
 
         return $this;
     }
