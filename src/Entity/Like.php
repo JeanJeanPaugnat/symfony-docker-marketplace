@@ -9,6 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: LikeRepository::class)]
 #[ORM\Table(name: '`like`')]
+#[ORM\UniqueConstraint(name: 'UNIQ_LIKE_USER_FILTER', columns: ['user_id_id', 'filter_id_id'])]
+#[ORM\Index(name: 'IDX_LIKE_FILTER', columns: ['filter_id_id'])]
 class Like
 {
     #[ORM\Id]
@@ -19,10 +21,12 @@ class Like
     #[ORM\Column]
     private ?\DateTimeImmutable $created_at = null;
 
-    #[ORM\OneToOne(cascade: ['persist', 'remove'])]
+    #[ORM\ManyToOne(inversedBy: 'likes')]
+    #[ORM\JoinColumn(nullable: false)]
     private ?User $user_id = null;
 
-    #[ORM\OneToOne(cascade: ['persist', 'remove'])]
+    #[ORM\ManyToOne(inversedBy: 'likes')]
+    #[ORM\JoinColumn(nullable: false)]
     private ?Filter $filter_id = null;
 
     public function getId(): ?int
@@ -49,7 +53,17 @@ class Like
 
     public function setUserId(?User $user_id): static
     {
+        if ($this->user_id === $user_id) {
+            return $this;
+        }
+
+        $previousUser = $this->user_id;
         $this->user_id = $user_id;
+        $previousUser?->getLikes()->removeElement($this);
+
+        if ($user_id !== null && !$user_id->getLikes()->contains($this)) {
+            $user_id->addLike($this);
+        }
 
         return $this;
     }
@@ -61,7 +75,17 @@ class Like
 
     public function setFilterId(?Filter $filter_id): static
     {
+        if ($this->filter_id === $filter_id) {
+            return $this;
+        }
+
+        $previousFilter = $this->filter_id;
         $this->filter_id = $filter_id;
+        $previousFilter?->getLikes()->removeElement($this);
+
+        if ($filter_id !== null && !$filter_id->getLikes()->contains($this)) {
+            $filter_id->addLike($this);
+        }
 
         return $this;
     }
