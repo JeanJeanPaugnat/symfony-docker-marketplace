@@ -4,11 +4,17 @@
 
 {% block body %}
     <main class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
+    <div class="flex justify-between">
         <a href="{{ path('home_page') }}" class="mb-6 inline-flex text-sm text-neutral-400 hover:text-white">
             &larr; Retour à l'accueil
         </a>
-
-        <article class="overflow-hidden rounded-xl border border-white/10 bg-[#161618] shadow-lg shadow-black/20">
+        {% if app.user and filter.userId and app.user.id == filter.userId.id %}
+            <a href="" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+                Modifier
+            </a>
+        {% endif %}
+    </div>
+        <article class="overflow-hidden border border-white/10 bg-[#161618] shadow-lg shadow-black/20">
             <img
                 src="{{ thumbnailAvailable ? path('app_filter_thumbnail', {id: filter.id}) : asset('logo-sketch.png') }}"
                 alt="Aperçu de {{ filter.title }}"
@@ -16,43 +22,64 @@
             >
 
             <div class="p-6 sm:p-8">
-                <h1 class="text-3xl font-bold tracking-tight text-white">{{ filter.title }}</h1>
+            <div class="flex justify-between">
+                <div class="flex flex-col ">
+                    <h1 class="text-3xl font-bold tracking-tight text-white">{{ filter.title }}</h1>
 
-                {% if filter.userId %}
-                    <a href="{{ path('app_user_profile', {id: filter.userId.id}) }}" class="mt-2 inline-block text-sm text-neutral-400 hover:text-purple-300">
-                        par {{ filter.userId.username }}
+                    {% if filter.userId %}
+                        <a href="{{ path('app_user_profile', {id: filter.userId.id}) }}" class="mt-2 inline-block text-sm text-neutral-400 hover:text-purple-300">
+                            par {{ filter.userId.username }}
+                        </a>
+                    {% endif %}
+                </div>
+
+                {% if downloadAvailable %}
+                    <a
+                        href="{{ path('app_download_filter', {id: filter.id}) }}"
+                        class=" inline-flex items-center bg-purple-500 px-3 py-2 text-sm font-semibold text-white hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+                    >
+                        Télécharger le fichier
                     </a>
+                {% else %}
+                    <button type="button" disabled class=" inline-flex cursor-not-allowed items-center bg-purple-500/40 px-3 py-2 text-sm font-semibold text-white/60">
+                        Fichier du filtre indisponible
+                    </button>
                 {% endif %}
+            </div>
 
                 <p class="mt-6 whitespace-pre-line text-sm leading-7 text-neutral-300">
                     {{ filter.description|default('Aucune description disponible.') }}
                 </p>
 
                 <div class="mt-8 flex flex-wrap gap-6 border-t border-white/10 pt-5 text-sm text-neutral-400">
-                    <p>
-                        <span class="font-semibold text-white">{{ likesCount }}</span>
-                        {{ likesCount == 1 ? 'like' : 'likes' }}
-                    </p>
-                    <p>
+                    <form method="POST" action="{{ path('app_like_filter', {id: filter.id}) }}">
+                        <button
+                            type="submit"
+                            aria-pressed="{{ isLiked ? 'true' : 'false' }}"
+                            aria-label="{{ isLiked ? 'Retirer le like' : 'Liker ce filtre' }}"
+                            class="group inline-flex cursor-pointer items-center gap-1.5 transition-colors {{ isLiked ? 'text-red-500 hover:text-red-400' : 'text-neutral-400 hover:text-red-400' }}"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" class="transition-transform duration-150 group-hover:scale-125 group-active:scale-90">
+                                {% if isLiked %}
+                                    <path fill="currentColor" d="M13 22H11V20H9V18H7V16H5V14H3V12H1V6H3V4H5V2H9V4H11V6H13V4H15V2H19V4H21V6H23V12H21V14H19V16H17V18H15V20H13V22Z"/>
+                                {% else %}
+                                    <path fill="currentColor" d="M13 22H11V20H13V22ZM11 20H9V18H11V20ZM15 20H13V18H15V20ZM9 18H7V16H9V18ZM17 18H15V16H17V18ZM7 16H5V14H7V16ZM19 16H17V14H19V16ZM5 14H3V12H5V14ZM21 14H19V12H21V14ZM3 12H1V6H3V12ZM23 12H21V6H23V12ZM13 8H11V6H13V8ZM5 6H3V4H5V6ZM11 6H9V4H11V6ZM15 6H13V4H15V6ZM21 6H19V4H21V6ZM9 4H5V2H9V4ZM19 4H15V2H19V4Z"/>
+                                {% endif %}
+                            </svg>
+                            <span class="font-semibold text-white">{{ likesCount }}</span>
+                            {{ likesCount <= 1 ? 'like' : 'likes' }}
+                        </button>
+                    </form>
+                    <p class="group inline-flex items-center gap-1.5 transition-colors text-neutral-400">
+                        <img src="{{ asset('icons/download.svg') }}" alt="" class="color-[#888899]" width="13" height="13">
                         <span class="font-semibold text-white">{{ filter.downloadsCount|default(0) }}</span>
                         téléchargements
                     </p>
                 </div>
 
-                {% if downloadAvailable %}
-                    <a
-                        href="{{ path('app_download_filter', {id: filter.id}) }}"
-                        class="mt-8 inline-flex items-center gap-2 rounded-md bg-purple-500 px-4 py-3 text-sm font-semibold text-white hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
-                    >
-                        Télécharger le fichier .{{ filter.filename|split('.')|last }}
-                    </a>
-                {% else %}
-                    <button type="button" disabled class="mt-8 inline-flex cursor-not-allowed items-center gap-2 rounded-md bg-purple-500/40 px-4 py-3 text-sm font-semibold text-white/60">
-                        Fichier du filtre indisponible
-                    </button>
-                {% endif %}
+                
 
-                {% if app.user and filter.userId and app.user.id == filter.userId.id %}
+                {# {% if app.user and filter.userId and app.user.id == filter.userId.id %}
                     <form
                         action="{{ path('app_update_filter_files', {id: filter.id}) }}"
                         method="post"
@@ -72,11 +99,11 @@
                             <input id="thumbnail_file" name="thumbnail_file" type="file" accept="image/jpeg,image/png,image/webp" required class="block w-full text-sm text-neutral-400">
                         </div>
 
-                        <button type="submit" class="inline-flex items-center rounded-md bg-purple-500 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-400">
+                        <button type="submit" class="inline-flex items-center bg-purple-500 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-400">
                             Enregistrer les fichiers
                         </button>
                     </form>
-                {% endif %}
+                {% endif %} #}
             </div>
         </article>
     </main>
