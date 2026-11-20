@@ -15,6 +15,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 use App\Entity\Filter;
 use App\Entity\User;
+use App\Entity\Like;
 use App\Repository\FilterRepository;
 use App\Repository\LikeRepository;
 
@@ -26,7 +27,6 @@ class FilterController extends AbstractController
     public function index(FilterRepository $FilterRepository): Response
     {
         $filters = $FilterRepository->findAll();
-        dd($filters);
         
         // return $this->render('filter/index.html.twig', [
         //     'controller_name' => 'FilterController',
@@ -47,6 +47,36 @@ class FilterController extends AbstractController
             'downloadAvailable' => $this->getDownloadPath($filter) !== null,
             'thumbnailAvailable' => $this->getThumbnailPath($filter) !== null,
         ]);
+    }
+
+    #[Route('/filter/{id}/like', name: 'app_like_filter', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function likeFilter(FilterRepository $FilterRepository, EntityManagerInterface $entityManager, LikeRepository $likeRepository, int $id): Response
+    {
+        $currentUser = $this->getUser();
+        if(!$currentUser instanceof User) {
+            throw $this->createAccessDeniedException('Connectez-vous pour liker un filtre.');
+        }
+
+        $filter = $FilterRepository->find($id);
+        if (!$filter) {
+            throw $this->createNotFoundException('Filter not found');
+        }
+
+        $response = $likeRepository->findOneBy(['filter_id' => $filter, 'user_id' => $currentUser]);
+        if($response){
+            $entityManager->remove($response);
+            $entityManager->flush();
+        }else{
+            $like = new Like();
+            $like->setUserId($currentUser);
+            $like->setFilterId($filter);
+            $like->setCreatedAt(new \DateTimeImmutable());
+
+            $entityManager->persist($like);
+            $entityManager->flush();
+        }
+
+        return $this->redirectToRoute('app_get_filter', ['id' => $id]);
     }
 
     #[Route('/filter/modal', name: 'app_get_modal_filter', methods:'GET')]
