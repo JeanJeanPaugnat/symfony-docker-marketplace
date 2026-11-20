@@ -10,28 +10,25 @@
 
         <section class="border border-white/10 bg-[#161618] p-6 sm:p-8" aria-labelledby="home-heading">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-                <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-purple-500/15 text-3xl font-bold text-purple-300" aria-hidden="true">
-                    S
-                </div>
                 <div class="min-w-0">
                     <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">Bienvenue</p>
                     <h2 id="home-heading" class="truncate text-2xl font-semibold text-white">Explorez notre boutique</h2>
                     <p class="mt-2 break-all text-sm text-neutral-400">Découvrez nos produits et profitez de nos offres exclusives.</p>
                 </div>
                 <p class="mt-4 sm:mt-0 self-autol sm:ml-auto">
-                    <a href="{{ path('app_profile') }}" class="inline-flex items-center rounded-md bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500">
+                    <a href="{{ path('app_profile') }}" class="inline-flex items-center  bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500">
                         Accéder à mon profil
                     </a>
                 </p>
                 {% if app.user %}
                     <a
                         href="{{ path('app_get_modal_filter') }}"
-                        class="mt-4 inline-flex items-center rounded-md bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 sm:ml-auto sm:mt-0"
+                        class="mt-4 inline-flex items-center  bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 sm:ml-auto sm:mt-0"
                     >
                         Ajouter un filtre
                     </a>
                 {% else %}
-                    <a href="{{ path('app_login') }}" class="mt-4 inline-flex items-center rounded-md bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 sm:ml-auto sm:mt-0">
+                    <a href="{{ path('app_login') }}" class="mt-4 inline-flex items-center  bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 sm:ml-auto sm:mt-0">
                         Connecte-toi pour publier
                     </a>
                 {% endif %}
