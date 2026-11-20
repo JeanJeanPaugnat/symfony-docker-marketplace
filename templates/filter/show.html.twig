@@ -4,7 +4,7 @@
 
 {% block body %}
     <main class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
-    <div class="flex justify-around">
+    <div class="flex justify-between">
         <a href="{{ path('home_page') }}" class="mb-6 inline-flex text-sm text-neutral-400 hover:text-white">
             &larr; Retour à l'accueil
         </a>
@@ -22,13 +22,30 @@
             >
 
             <div class="p-6 sm:p-8">
-                <h1 class="text-3xl font-bold tracking-tight text-white">{{ filter.title }}</h1>
+            <div class="flex justify-between">
+                <div class="flex flex-col ">
+                    <h1 class="text-3xl font-bold tracking-tight text-white">{{ filter.title }}</h1>
 
-                {% if filter.userId %}
-                    <a href="{{ path('app_user_profile', {id: filter.userId.id}) }}" class="mt-2 inline-block text-sm text-neutral-400 hover:text-purple-300">
-                        par {{ filter.userId.username }}
+                    {% if filter.userId %}
+                        <a href="{{ path('app_user_profile', {id: filter.userId.id}) }}" class="mt-2 inline-block text-sm text-neutral-400 hover:text-purple-300">
+                            par {{ filter.userId.username }}
+                        </a>
+                    {% endif %}
+                </div>
+
+                {% if downloadAvailable %}
+                    <a
+                        href="{{ path('app_download_filter', {id: filter.id}) }}"
+                        class=" inline-flex items-center bg-purple-500 px-3 py-2 text-sm font-semibold text-white hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+                    >
+                        Télécharger le fichier
                     </a>
+                {% else %}
+                    <button type="button" disabled class=" inline-flex cursor-not-allowed items-center bg-purple-500/40 px-3 py-2 text-sm font-semibold text-white/60">
+                        Fichier du filtre indisponible
+                    </button>
                 {% endif %}
+            </div>
 
                 <p class="mt-6 whitespace-pre-line text-sm leading-7 text-neutral-300">
                     {{ filter.description|default('Aucune description disponible.') }}
@@ -53,25 +70,14 @@
                             {{ likesCount <= 1 ? 'like' : 'likes' }}
                         </button>
                     </form>
-                    <p class="group inline-flex cursor-pointer items-center gap-1.5 transition-colors text-neutral-400">
+                    <p class="group inline-flex items-center gap-1.5 transition-colors text-neutral-400">
                         <img src="{{ asset('icons/download.svg') }}" alt="" class="color-[#888899]" width="13" height="13">
                         <span class="font-semibold text-white">{{ filter.downloadsCount|default(0) }}</span>
                         téléchargements
                     </p>
                 </div>
 
-                {% if downloadAvailable %}
-                    <a
-                        href="{{ path('app_download_filter', {id: filter.id}) }}"
-                        class="mt-8 inline-flex items-center gap-2 bg-purple-500 px-4 py-3 text-sm font-semibold text-white hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
-                    >
-                        Télécharger le fichier
-                    </a>
-                {% else %}
-                    <button type="button" disabled class="mt-8 inline-flex cursor-not-allowed items-center gap-2 bg-purple-500/40 px-4 py-3 text-sm font-semibold text-white/60">
-                        Fichier du filtre indisponible
-                    </button>
-                {% endif %}
+                
 
                 {# {% if app.user and filter.userId and app.user.id == filter.userId.id %}
                     <form
