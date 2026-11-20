@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\UserRepository;
+use App\Entity\Like;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -53,11 +54,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $inactivated_at = null;
 
-    /**
-     * @var Collection<int, Filter>
-     */
-    #[ORM\OneToMany(targetEntity: Filter::class, mappedBy: 'user_id_id')]
+    #[ORM\OneToMany(targetEntity: Filter::class, mappedBy: 'user_id')]
     private Collection $filters;
+
+    #[ORM\OneToMany(targetEntity: Like::class, mappedBy: 'user_id')]
+    private Collection $likes;
 
     #[ORM\OneToOne(mappedBy: 'follower_id', cascade: ['persist', 'remove'])]
     private ?Follow $follow = null;
@@ -68,6 +69,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function __construct()
     {
         $this->filters = new ArrayCollection();
+        $this->likes = new ArrayCollection();
     }
 
 
@@ -227,6 +229,24 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             if ($filter->getUserId() === $this) {
                 $filter->setUserId(null);
             }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Like>
+     */
+    public function getLikes(): Collection
+    {
+        return $this->likes;
+    }
+
+    public function addLike(Like $like): static
+    {
+        if (!$this->likes->contains($like)) {
+            $this->likes->add($like);
+            $like->setUserId($this);
         }
 
         return $this;

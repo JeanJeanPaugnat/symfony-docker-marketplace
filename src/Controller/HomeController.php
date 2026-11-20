@@ -9,11 +9,13 @@ use App\Repository\FilterRepository;
 
 class HomeController extends AbstractController
 {
-    #[Route('/home', name: 'home_page')]
+    #[Route('/', name: 'home_page')]
     public function index(FilterRepository $FilterRepository): Response
     {
         
         $filters = $FilterRepository->findAll();
+        // dd($filters);
+
 
         return $this->render('home.html.twig', [
             'filters' => $filters,

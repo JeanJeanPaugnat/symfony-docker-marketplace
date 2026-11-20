@@ -1,0 +1,37 @@
+<article class="flex flex-col gap-3 border border-[#2a2a38] pb-3 transition-colors hover:border-purple-500">
+    <a href="{{ path('app_get_filter', {id: filter.id}) }}" class="relative block aspect-[16/10] w-full overflow-hidden bg-[#1e1e26]">
+        {% if filter.thumbnailFilename %}
+            <img
+                src="{{ path('app_filter_thumbnail', {id: filter.id}) }}"
+                alt="Aperçu de {{ filter.title }}"
+                class="absolute inset-0 h-full w-full object-cover"
+                loading="lazy"
+            >
+            <span class="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" aria-hidden="true"></span>
+        {% endif %}
+        <h2 class="absolute bottom-[14px] left-[14px] right-[14px] truncate  text-[15px] font-semibold leading-[19.5px] text-[#e8e8f0]">
+            {{ filter.title }}
+        </h2>
+    </a>
+
+    <div class="flex items-start justify-between gap-3 px-3 text-xs leading-[18px] text-[#888899]">
+        {% if filter.userId %}
+            <a href="{{ path('app_user_profile', {id: filter.userId.id}) }}" class="truncate  hover:text-purple-300">
+                {{ filter.userId.username }}
+            </a>
+        {% else %}
+            <span class="truncate ">Utilisateur inconnu</span>
+        {% endif %}
+
+        <div class="flex shrink-0 items-start gap-[14px]">
+            <span class="flex items-center gap-1" title="J'aime">
+                <img src="{{ asset('icons/heart.svg') }}" alt="" width="13" height="13">
+                <span>{{ filter.likes|length|number_format(0, ',', ' ') }}</span>
+            </span>
+            <span class="flex items-center gap-1" title="Téléchargements">
+                <img src="{{ asset('icons/download.svg') }}" alt="" width="13" height="13">
+                <span>{{ filter.downloadsCount|default(0)|number_format(0, ',', ' ') }}</span>
+            </span>
+        </div>
+    </div>
+</article>
