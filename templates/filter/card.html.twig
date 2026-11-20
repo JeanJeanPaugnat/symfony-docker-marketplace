@@ -25,11 +25,11 @@
 
         <div class="flex shrink-0 items-start gap-[14px]">
             <span class="flex items-center gap-1" title="J'aime">
-                <img src="{{ asset('icons/heart.svg') }}" alt="" width="13" height="13">
+                <img src="{{ asset('icons/like.svg') }}" alt="" class="color-[#888899]" width="13" height="13">
                 <span>{{ filter.likes|length|number_format(0, ',', ' ') }}</span>
             </span>
             <span class="flex items-center gap-1" title="Téléchargements">
-                <img src="{{ asset('icons/download.svg') }}" alt="" width="13" height="13">
+                <img src="{{ asset('icons/download.svg') }}" alt="" class="color-[#888899]" width="13" height="13">
                 <span>{{ filter.downloadsCount|default(0)|number_format(0, ',', ' ') }}</span>
             </span>
         </div>
