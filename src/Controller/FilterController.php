@@ -41,9 +41,14 @@ class FilterController extends AbstractController
         if (!$filter) {
             throw $this->createNotFoundException('Filter not found');
         }
+        $currentUser = $this->getUser();
+        $isLiked = $currentUser instanceof User
+            && $likeRepository->findOneBy(['filter_id' => $filter, 'user_id' => $currentUser]) !== null;
+
         return $this->render('filter/show.html.twig', [
             'filter' => $filter,
             'likesCount' => $likeRepository->count(['filter_id' => $filter]),
+            'isLiked' => $isLiked,
             'downloadAvailable' => $this->getDownloadPath($filter) !== null,
             'thumbnailAvailable' => $this->getThumbnailPath($filter) !== null,
         ]);

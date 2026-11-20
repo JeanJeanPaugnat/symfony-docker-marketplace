@@ -35,13 +35,26 @@
                 </p>
 
                 <div class="mt-8 flex flex-wrap gap-6 border-t border-white/10 pt-5 text-sm text-neutral-400">
-                    <form method='POST' action="{{ path('app_like_filter', {id: filter.id}) }}" >
-                        <button type='submit'>
+                    <form method="POST" action="{{ path('app_like_filter', {id: filter.id}) }}">
+                        <button
+                            type="submit"
+                            aria-pressed="{{ isLiked ? 'true' : 'false' }}"
+                            aria-label="{{ isLiked ? 'Retirer le like' : 'Liker ce filtre' }}"
+                            class="group inline-flex cursor-pointer items-center gap-1.5 transition-colors {{ isLiked ? 'text-red-500 hover:text-red-400' : 'text-neutral-400 hover:text-red-400' }}"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" class="transition-transform duration-150 group-hover:scale-125 group-active:scale-90">
+                                {% if isLiked %}
+                                    <path fill="currentColor" d="M13 22H11V20H9V18H7V16H5V14H3V12H1V6H3V4H5V2H9V4H11V6H13V4H15V2H19V4H21V6H23V12H21V14H19V16H17V18H15V20H13V22Z"/>
+                                {% else %}
+                                    <path fill="currentColor" d="M13 22H11V20H13V22ZM11 20H9V18H11V20ZM15 20H13V18H15V20ZM9 18H7V16H9V18ZM17 18H15V16H17V18ZM7 16H5V14H7V16ZM19 16H17V14H19V16ZM5 14H3V12H5V14ZM21 14H19V12H21V14ZM3 12H1V6H3V12ZM23 12H21V6H23V12ZM13 8H11V6H13V8ZM5 6H3V4H5V6ZM11 6H9V4H11V6ZM15 6H13V4H15V6ZM21 6H19V4H21V6ZM9 4H5V2H9V4ZM19 4H15V2H19V4Z"/>
+                                {% endif %}
+                            </svg>
                             <span class="font-semibold text-white">{{ likesCount }}</span>
-                            {{ likesCount == 1 ? 'like' : 'likes' }}
+                            {{ likesCount <= 1 ? 'like' : 'likes' }}
                         </button>
                     </form>
-                    <p>
+                    <p class="group inline-flex cursor-pointer items-center gap-1.5 transition-colors text-neutral-400">
+                        <img src="{{ asset('icons/download.svg') }}" alt="" class="color-[#888899]" width="13" height="13">
                         <span class="font-semibold text-white">{{ filter.downloadsCount|default(0) }}</span>
                         téléchargements
                     </p>
