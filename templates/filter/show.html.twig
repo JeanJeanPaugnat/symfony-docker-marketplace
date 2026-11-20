@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ filter.title }} - Sketch Shop{% endblock %}
+
+{% block body %}
+    <main class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
+        <a href="{{ path('home_page') }}" class="mb-6 inline-flex text-sm text-neutral-400 hover:text-white">
+            &larr; Retour à l'accueil
+        </a>
+
+        <article class="overflow-hidden rounded-xl border border-white/10 bg-[#161618] shadow-lg shadow-black/20">
+            <img
+                src="{{ thumbnailAvailable ? path('app_filter_thumbnail', {id: filter.id}) : asset('logo-sketch.png') }}"
+                alt="Aperçu de {{ filter.title }}"
+                class="aspect-[16/9] w-full bg-black object-cover"
+            >
+
+            <div class="p-6 sm:p-8">
+                <h1 class="text-3xl font-bold tracking-tight text-white">{{ filter.title }}</h1>
+
+                {% if filter.userId %}
+                    <a href="{{ path('app_user_profile', {id: filter.userId.id}) }}" class="mt-2 inline-block text-sm text-neutral-400 hover:text-purple-300">
+                        par {{ filter.userId.username }}
+                    </a>
+                {% endif %}
+
+                <p class="mt-6 whitespace-pre-line text-sm leading-7 text-neutral-300">
+                    {{ filter.description|default('Aucune description disponible.') }}
+                </p>
+
+                <div class="mt-8 flex flex-wrap gap-6 border-t border-white/10 pt-5 text-sm text-neutral-400">
+                    <p>
+                        <span class="font-semibold text-white">{{ likesCount }}</span>
+                        {{ likesCount == 1 ? 'like' : 'likes' }}
+                    </p>
+                    <p>
+                        <span class="font-semibold text-white">{{ filter.downloadsCount|default(0) }}</span>
+                        téléchargements
+                    </p>
+                </div>
+
+                {% if downloadAvailable %}
+                    <a
+                        href="{{ path('app_download_filter', {id: filter.id}) }}"
+                        class="mt-8 inline-flex items-center gap-2 rounded-md bg-purple-500 px-4 py-3 text-sm font-semibold text-white hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+                    >
+                        Télécharger le fichier .{{ filter.filename|split('.')|last }}
+                    </a>
+                {% else %}
+                    <button type="button" disabled class="mt-8 inline-flex cursor-not-allowed items-center gap-2 rounded-md bg-purple-500/40 px-4 py-3 text-sm font-semibold text-white/60">
+                        Fichier du filtre indisponible
+                    </button>
+                {% endif %}
+
+                {% if app.user and filter.userId and app.user.id == filter.userId.id %}
+                    <form
+                        action="{{ path('app_update_filter_files', {id: filter.id}) }}"
+                        method="post"
+                        enctype="multipart/form-data"
+                        class="mt-8 space-y-4 border-t border-white/10 pt-6"
+                    >
+                        <input type="hidden" name="_token" value="{{ csrf_token('filter_files_' ~ filter.id) }}">
+                        <h2 class="text-lg font-semibold text-white">Gérer les fichiers</h2>
+
+                        <div>
+                            <label for="filter_file" class="mb-1 block text-sm text-neutral-300">Fichier du filtre (.js ou .p5js)</label>
+                            <input id="filter_file" name="filter_file" type="file" accept=".js,.p5js" required class="block w-full text-sm text-neutral-400">
+                        </div>
+
+                        <div>
+                            <label for="thumbnail_file" class="mb-1 block text-sm text-neutral-300">Miniature (JPG, PNG ou WEBP)</label>
+                            <input id="thumbnail_file" name="thumbnail_file" type="file" accept="image/jpeg,image/png,image/webp" required class="block w-full text-sm text-neutral-400">
+                        </div>
+
+                        <button type="submit" class="inline-flex items-center rounded-md bg-purple-500 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-400">
+                            Enregistrer les fichiers
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </article>
+    </main>
+{% endblock %}

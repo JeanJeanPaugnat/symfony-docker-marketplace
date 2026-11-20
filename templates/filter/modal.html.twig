@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ajouter un filtre - Sketch Shop{% endblock %}
+
+{% set label_class = 'flex text-sm font-semibold uppercase leading-[16.5px] text-white' %}
+{% set field_class = 'w-full border border-transparent bg-[#262626] px-4 text-sm text-white outline-none placeholder:text-[#9d9d9d] focus:border-[#8354e0]' %}
+{% set file_class = 'block w-full cursor-pointer border border-transparent bg-[#262626] px-4 py-[11px] text-sm leading-[16.5px] text-[#9d9d9d] outline-none focus-within:border-[#8354e0] hover:text-white file:mr-4 file:cursor-pointer file:border file:border-solid file:border-[#323232] file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:border-[#8354e0]' %}
+
+{% block body %}
+<dialog
+    open
+    aria-labelledby="create-filter-title"
+    class="relative mx-auto my-8 block w-[calc(100%-2rem)] max-w-4xl bg-[#131313] p-0 text-white"
+>
+    <form
+        action="{{ path('app_create_filter') }}"
+        method="post"
+        enctype="multipart/form-data"
+        class="flex min-h-[707px] flex-col justify-between gap-10 px-6 py-[50px] sm:px-[74px]"
+    >
+        <input type="hidden" name="_token" value="{{ csrf_token('create_filter') }}">
+
+        <div class="flex flex-col gap-[21px]">
+            <div class="flex flex-col gap-[10px]">
+                <h2 id="create-filter-title" class="text-xl font-medium leading-[16.5px] text-white">Ajouter un filtre</h2>
+                <p class="text-sm leading-[16.5px] text-[#9d9d9d]">Renseigne les informations et ajoute les deux fichiers.</p>
+            </div>
+
+            <div class="flex flex-col gap-[22px]">
+                <div class="flex flex-col gap-[10px]">
+                    <label for="filter-title" class="{{ label_class }}">Titre<span class="text-[#8354e0]" aria-hidden="true">*</span></label>
+                    <input id="filter-title" name="title" type="text" maxlength="255" required autofocus class="{{ field_class }} h-[54px]">
+                </div>
+
+                <div class="flex flex-col gap-[10px]">
+                    <label for="filter-description" class="{{ label_class }}">Description<span class="text-[#8354e0]" aria-hidden="true">*</span></label>
+                    <textarea id="filter-description" name="description" required class="{{ field_class }} h-[118px] resize-none py-[18px]"></textarea>
+                </div>
+
+                <div class="flex flex-col gap-[10px]">
+                    <label for="filter-file" class="{{ label_class }}">Fichier du filtre<span class="text-[#8354e0]" aria-hidden="true">*</span></label>
+                    <input id="filter-file" name="filter_file" type="file" accept=".js,.p5js" required aria-describedby="filter-file-help" class="{{ file_class }}">
+                    <p id="filter-file-help" class="text-xs text-[#9d9d9d]">Formats acceptés : .js ou .p5js</p>
+                </div>
+
+                <div class="flex flex-col gap-[10px]">
+                    <label for="filter-thumbnail" class="{{ label_class }}">Miniature<span class="text-[#8354e0]" aria-hidden="true">*</span></label>
+                    <input id="filter-thumbnail" name="thumbnail_file" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="filter-thumbnail-help" class="{{ file_class }}">
+                    <p id="filter-thumbnail-help" class="text-xs text-[#9d9d9d]">Formats acceptés : JPG, PNG ou WEBP</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-start justify-between">
+            <a href="{{ path('home_page') }}" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+                Annuler
+            </a>
+            <button type="submit" class="cursor-pointer bg-[#8354e0] px-5 py-[11px] text-sm font-medium leading-[15px] text-white hover:bg-[#9468ea]">
+                Publier
+            </button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}

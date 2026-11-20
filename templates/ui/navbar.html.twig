@@ -1,0 +1,35 @@
+<nav class="border-b border-white/10 bg-[#0c0c0e]" aria-label="Navigation principale">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div class="flex gap-8"> 
+        <a href="{{ path('home_page') }}" class="flex items-center gap-3 text-white">
+            <img src="{{ asset('logo-sketch.png') }}" alt="" class="h-9 w-auto object-cover">
+        </a>
+        <div class="flex gap-4"> 
+            <a href="{{ path('home_page') }}" class=" px-3 py-2 text-sm font-medium text-neutral-300 transition hover:bg-white/5 hover:text-white">
+                Accueil
+            </a>
+            {% if app.user %}
+                <a href="{{ path('app_profile') }}" class=" px-3 py-2 text-sm font-medium text-neutral-300 transition hover:bg-white/5 hover:text-white">
+                    Mon profil
+                </a>
+            {% endif %}
+        </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+
+            {% if app.user %}
+                <a href="{{ path('app_logout') }}" class=" border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+                    Déconnexion
+                </a>
+            {% else %}
+                <a href="{{ path('app_login') }}" class=" px-3 py-2 text-sm font-medium text-neutral-300 transition hover:bg-white/5 hover:text-white">
+                    Connexion
+                </a>
+                <a href="{{ path('app_register') }}" class=" bg-purple-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-purple-400">
+                    Inscription
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</nav>

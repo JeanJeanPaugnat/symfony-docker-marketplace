@@ -1,16 +1,21 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Mon profil - Sketch Shop{% endblock %}
+{% block title %}{{ isOwnProfile is defined and not isOwnProfile ? 'Profil de ' ~ profileUser.username : 'Mon profil' }} - Sketch Shop{% endblock %}
 
 {% block body %}
-    {% set username = app.user ? app.user.username|default('Utilisateur') : 'Invité' %}
-    {% set email = app.user ? app.user.email|default('Non renseigné') : 'Connecte-toi pour voir ton adresse e-mail' %}
+    {% set profileUser = profileUser|default(app.user) %}
+    {% set isOwnProfile = isOwnProfile is defined ? isOwnProfile : true %}
+    {% set username = profileUser ? profileUser.username|default('Utilisateur') : 'Invité' %}
 
     <main class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
         <header class="mb-8">
             <p class="mb-2 text-sm font-medium uppercase tracking-[0.2em] text-purple-400">Sketch Shop</p>
-            <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Mon profil</h1>
-            <p class="mt-2 text-sm text-neutral-400">Retrouve tes informations et ton activité.</p>
+            <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                {{ isOwnProfile ? 'Mon profil' : 'Profil de ' ~ username }}
+            </h1>
+            <p class="mt-2 text-sm text-neutral-400">
+                {{ isOwnProfile ? 'Retrouve tes informations et ton activité.' : 'Découvre le profil et les filtres de cet utilisateur.' }}
+            </p>
         </header>
 
         <section class="border border-white/10 bg-[#161618] p-6 sm:p-8" aria-labelledby="profile-heading">
@@ -21,13 +26,19 @@
                 <div class="min-w-0">
                     <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">Nom d'utilisateur</p>
                     <h2 id="profile-heading" class="truncate text-2xl font-semibold text-white">{{ username }}</h2>
-                    <p class="mt-2 break-all text-sm text-neutral-400">{{ email }}</p>
+                    {% if isOwnProfile %}
+                        <p class="mt-2 break-all text-sm text-neutral-400">
+                            {{ profileUser ? profileUser.email|default('Non renseigné') : 'Connecte-toi pour voir ton adresse e-mail' }}
+                        </p>
+                    {% endif %}
                 </div>
-                <p class="mt-4 sm:mt-0 self-autol sm:ml-auto">
-                    <a href="{{ path('app_logout') }}" class="inline-flex items-center rounded-md bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500">
-                        Déconnexion
-                    </a>
-                </p>
+                {% if isOwnProfile %}
+                    <p class="mt-4 sm:mt-0 self-autol sm:ml-auto">
+                        <a href="{{ path('app_logout') }}" class="inline-flex items-center rounded-md bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500">
+                            Déconnexion
+                        </a>
+                    </p>
+                {% endif %}
                 <p class="mt-4 sm:mt-0 self-autol sm:ml-auto">
                     <a href="{{ path('home_page') }}" class="inline-flex items-center rounded-md bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500">
                         Retour à l'accueil

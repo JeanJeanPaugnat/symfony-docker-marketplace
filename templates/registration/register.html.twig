@@ -8,9 +8,7 @@
         
         {# En-tête / Logo #}
         <div class="flex items-center justify-center gap-2 mb-8">
-            <span class="text-3xl font-extrabold tracking-tight text-white">Sketch</span>
-            {# Emplacement logo - ex: <img src="{{ asset('logo-sketch.png') }}" alt="Logo" class="h-8 w-auto"> #}
-            <span class="text-3xl font-extrabold tracking-tight text-white">Shop</span>
+            <img src="{{ asset('logo-sketch.png') }}" alt="Logo" class="h-12 w-auto">
         </div>
 
         {# Erreurs flash de vérification d'email #}
@@ -121,11 +119,17 @@
                 </a>
                 <button 
                     type="submit" 
-                    class="bg-[#8257e5] hover:bg-[#7245d8] text-white font-medium px-6 py-2.5 rounded-lg text-sm transition-all duration-200 shadow-md hover:shadow-purple-500/20 active:scale-[0.98] cursor-pointer"
+                    class="bg-[#8257e5] hover:bg-[#7245d8] text-white font-medium px-6 py-2.5 text-sm transition-all duration-200 shadow-md hover:shadow-purple-500/20 active:scale-[0.98] cursor-pointer"
                 >
                     S'inscrire
                 </button>
             </div>
+            {# Bouton de connexion SSO #}
+            <a 
+                class="bg-red flex hover:bg-[#dadada] text-black font-medium w-full px-6 py-2.5 text-sm transition-all duration-200 shadow-md hover:shadow-purple-500/20 active:scale-[0.98] cursor-pointer"
+            >
+                Se connecter via Google
+            </a>
         {{ form_end(registrationForm) }}
     </div>
 </div>
