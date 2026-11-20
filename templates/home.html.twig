@@ -6,12 +6,7 @@
 
 
 
-    <main class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
-        <header class="mb-8">
-            <p class="mb-2 text-sm font-medium uppercase tracking-[0.2em] text-purple-400">Sketch Shop</p>
-            <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Bienvenue sur Sketch Shop</h1>
-            <p class="mt-2 text-sm text-neutral-400">Découvrez nos fonctionnalités et explorez notre boutique.</p>
-        </header>
+    <main class="mx-auto max-w-6xl px-4 py-12 gap-8 sm:px-6 lg:py-16">
 
         <section class="border border-white/10 bg-[#161618] p-6 sm:p-8" aria-labelledby="home-heading">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -44,15 +39,13 @@
         </section>
 
 
-        <section class="border border-white/10 bg-[#161618] p-6 sm:p-8" aria-label="Filtres disponibles">
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {% for filter in filters %}
-                    {{ include('filter/index.html.twig', { filter: filter }) }}
+                    {{ include('filter/card.html.twig', { filter: filter }) }}
                 {% else %}
                     <p class="text-sm text-neutral-400">Aucun filtre pour le moment.</p>
                 {% endfor %}
             </div>
-        </section>
 
     </main>
 {% endblock %}
