@@ -17,16 +17,23 @@ use App\Entity\User;
 class UserController extends AbstractController
 {
     #[Route('/user/{id}', name: 'app_user_profile', methods: ['GET'])]
-    public function getUserById(UserRepository $userRepository, LikeRepository $likeRepository, FilterRepository $filterRepository, int $id): Response
+    public function getUserById(UserRepository $userRepository,FollowRepository $followRepository, LikeRepository $likeRepository, FilterRepository $filterRepository, int $id): Response
     {
         $user = $userRepository->find($id);
         if (!$user) {
             throw $this->createNotFoundException('User not found');
         }
 
+        $isFollowing = false;
+
         $currentUser = $this->getUser();
-        if(!$currentUser instanceof User) {
-            throw $this->createAccessDeniedException('Connectez-vous pour liker un filtre.');
+        if($currentUser instanceof User){
+            $existingFollow = $followRepository->findOneBy([
+                'follower_id' => $currentUser,
+                'following_id' => $user,
+            ]);
+
+            $isFollowing = $existingFollow !== null;
         }
 
         $likes = $likeRepository->findBy(['user_id' => $user]);
@@ -34,12 +41,16 @@ class UserController extends AbstractController
         
         $filterOfUser = $filterRepository->findBy(['user_id' => $user]);
 
-
+        $nbFollowing = count($user->getFollowing());
+        $nbFollowers = count($user->getFollowers());
 
         return $this->render('profile/index.html.twig', [
             'profileUser' => $user,
             'nblikes' => $nblikes,
+            'nbFollowers' => $nbFollowers,
+            'nbFollowing' => $nbFollowing,
             'filters' => $filterOfUser,
+            'isFollowing' => $isFollowing,
             'isOwnProfile' => $currentUser !== null && $currentUser->getUserIdentifier() === $user->getUserIdentifier(),
         ]);
     }
@@ -61,14 +72,21 @@ class UserController extends AbstractController
             throw $this->createAccessDeniedException('Cannot subscribe to your own account');
         }
 
-        $follow = new Follow();
-        $follow->setCreatedAt(new \DateTimeImmutable());
-        $follow->setFollowingId($user);
-        $follow->setFollowerId($currentUser);
-        
+        $response = $followRepository->findOneBy(['follower_id' => $currentUser, 'following_id' => $user]);
+        if($response){
+            $entityManager->remove($response);
+            $entityManager->flush();
+        }else{
 
-        $entityManager->persist($follow);
-        $entityManager->flush();
+            $follow = new Follow();
+            $follow->setCreatedAt(new \DateTimeImmutable());
+            $follow->setFollowingId($user);
+            $follow->setFollowerId($currentUser);
+
+            $entityManager->persist($follow);
+            $entityManager->flush();
+        }
+
 
         
         return $this->redirectToRoute('app_user_profile', ['id' => $id]);
