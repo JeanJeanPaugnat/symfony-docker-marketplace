@@ -9,16 +9,6 @@
     {% set username = profileUser ? profileUser.username|default('Utilisateur') : 'Invité' %}
 
     <main class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
-        <header class="mb-8">
-            <p class="mb-2 text-sm font-medium uppercase tracking-[0.2em] text-purple-400">Sketch Shop</p>
-            <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                {{ isOwnProfile ? 'Mon profil' : 'Profil de ' ~ username }}
-            </h1>
-            <p class="mt-2 text-sm text-neutral-400">
-                {{ isOwnProfile ? 'Retrouve tes informations et ton activité.' : 'Découvre le profil et les filtres de cet utilisateur.' }}
-            </p>
-        </header>
-
         <section class="border border-white/10 bg-[#161618] p-6 sm:p-8" aria-labelledby="profile-heading">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
                 <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-purple-500/15 text-3xl font-bold text-purple-300" aria-hidden="true">
@@ -34,7 +24,10 @@
                     {% endif %}
                 </div>
                 {% if isOwnProfile %}
-                    <p class="mt-4 sm:mt-0 self-autol sm:ml-auto">
+                    <p class="mt-4 flex gap-2 sm:mt-0 self-autol sm:ml-auto">
+                        <a href="{{ path('app_edit_profile') }}" class="inline-flex items-center border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+                            Modifier
+                        </a>
                         <a href="{{ path('app_logout') }}" class="inline-flex items-center bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500">
                             Déconnexion
                         </a>
@@ -81,5 +74,13 @@
                 <p class="mt-1 text-sm text-neutral-400">Abonnements</p>
             </div>
         </section>
+
+        <div class="grid grid-cols-1 mt-6 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {% for filter in filters %}
+                {{ include('filter/card.html.twig', { filter: filter }) }}
+            {% else %}
+                <p class="text-sm text-neutral-400">Aucun filtre pour le moment.</p>
+            {% endfor %}
+        </div>
     </main>
 {% endblock %}

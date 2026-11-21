@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier mon profil - Sketch Shop{% endblock %}
+
+{% set label_class = 'flex text-sm font-semibold uppercase leading-[16.5px] text-white' %}
+{% set field_class = 'w-full border border-transparent bg-[#262626] px-4 text-sm text-white outline-none placeholder:text-[#9d9d9d] focus:border-[#8354e0]' %}
+
+{% block body %}
+<dialog
+    open
+    aria-labelledby="edit-profile-title"
+    class="relative mx-auto my-8 block w-[calc(100%-2rem)] max-w-4xl bg-[#131313] p-0 text-white"
+>
+    <form
+        action="{{ path('app_profile_update') }}"
+        method="post"
+        class="flex flex-col justify-between gap-10 px-6 py-[50px] sm:px-[74px]"
+    >
+
+        <div class="flex flex-col gap-[21px]">
+            <div class="flex flex-col gap-[10px]">
+                <h2 id="edit-profile-title" class="text-xl font-medium leading-[16.5px] text-white">Modifier mon profil</h2>
+                <p class="text-sm leading-[16.5px] text-[#9d9d9d]">Mets à jour ton nom d'utilisateur et ton adresse e-mail.</p>
+            </div>
+
+            {% for message in app.flashes('error') %}
+                <p class="text-sm text-red-400">{{ message }}</p>
+            {% endfor %}
+
+            <div class="flex flex-col gap-[22px]">
+                <div class="flex flex-col gap-[10px]">
+                    <label for="profile-username" class="{{ label_class }}">Nom d'utilisateur<span class="text-[#8354e0]" aria-hidden="true">*</span></label>
+                    <input id="profile-username" name="username" type="text" maxlength="255" required autofocus value="{{ user.username }}" class="{{ field_class }} h-[54px]">
+                </div>
+
+                <div class="flex flex-col gap-[10px]">
+                    <label for="profile-email" class="{{ label_class }}">E-mail<span class="text-[#8354e0]" aria-hidden="true">*</span></label>
+                    <input id="profile-email" name="email" type="email" maxlength="180" required value="{{ user.email }}" class="{{ field_class }} h-[54px]">
+                </div>
+
+                <div class="flex flex-col gap-[10px]">
+                    <label for="profile-previous-password" class="{{ label_class }}">Ancien mot de passe</label>
+                    <input id="profile-previous-password" name="previousPassword" type="password" autocomplete="current-password" class="{{ field_class }} h-[54px]">
+                </div>
+
+                <div class="flex flex-col gap-[10px]">
+                    <label for="profile-new-password" class="{{ label_class }}">Nouveau mot de passe</label>
+                    <input id="profile-new-password" name="newPassword" type="password" autocomplete="new-password" aria-describedby="profile-password-help" class="{{ field_class }} h-[54px]">
+                    <p id="profile-password-help" class="text-xs text-[#9d9d9d]">Laisse ces deux champs vides pour garder ton mot de passe actuel.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-start justify-between">
+            <a href="{{ path('app_profile') }}" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+                Annuler
+            </a>
+            <button type="submit" class="cursor-pointer bg-[#8354e0] px-5 py-[11px] text-sm font-medium leading-[15px] text-white hover:bg-[#9468ea]">
+                Enregistrer
+            </button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
