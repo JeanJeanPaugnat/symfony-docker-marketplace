@@ -77,6 +77,9 @@ jobs:
         uses: super-linter/super-linter/slim@v8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # super-linter embarque PHP 8.4 sans ext-xml : on ignore les prérequis plateforme
+          # pour son "composer install" interne (le vrai runtime est PHP 8.5 dans Docker)
+          COMPOSER_IGNORE_PLATFORM_REQS: 1
           VALIDATE_CHECKOV: false
           VALIDATE_TRIVY: false
           VALIDATE_BIOME_FORMAT: false
