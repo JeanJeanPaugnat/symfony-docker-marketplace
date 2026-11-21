@@ -60,8 +60,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: Like::class, mappedBy: 'user_id')]
     private Collection $likes;
 
-    #[ORM\OneToOne(mappedBy: 'follower_id', cascade: ['persist', 'remove'])]
-    private ?Follow $follow = null;
+    #[ORM\OneToMany(targetEntity: Follow::class, mappedBy: 'follower_id')]
+    private Collection $following;
+
+    #[ORM\OneToMany(targetEntity: Follow::class, mappedBy: 'following_id')]
+    private Collection $followers;
 
     #[ORM\Column]
     private bool $isVerified = false;
@@ -70,6 +73,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $this->filters = new ArrayCollection();
         $this->likes = new ArrayCollection();
+        $this->following = new ArrayCollection();
+        $this->followers = new ArrayCollection();
     }
 
 
@@ -252,24 +257,60 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getFollow(): ?Follow
+    /**
+     * @return Collection<int, Follow>
+     */
+    public function getFollowing(): Collection
     {
-        return $this->follow;
+        return $this->following;
     }
 
-    public function setFollow(?Follow $follow): static
+    public function addFollowing(Follow $following): static
     {
-        // unset the owning side of the relation if necessary
-        if ($follow === null && $this->follow !== null) {
-            $this->follow->setFollowerId(null);
+        if (!$this->following->contains($following)) {
+            $this->following->add($following);
+            $following->setFollowerId($this);
         }
 
-        // set the owning side of the relation if necessary
-        if ($follow !== null && $follow->getFollowerId() !== $this) {
-            $follow->setFollowerId($this);
+        return $this;
+    }
+
+    public function removeFollowing(Follow $following): static
+    {
+        if ($this->following->removeElement($following)) {
+            if ($following->getFollowerId() === $this) {
+                $following->setFollowerId(null);
+            }
         }
 
-        $this->follow = $follow;
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Follow>
+     */
+    public function getFollowers(): Collection
+    {
+        return $this->followers;
+    }
+
+    public function addFollower(Follow $follower): static
+    {
+        if (!$this->followers->contains($follower)) {
+            $this->followers->add($follower);
+            $follower->setFollowingId($this);
+        }
+
+        return $this;
+    }
+
+    public function removeFollower(Follow $follower): static
+    {
+        if ($this->followers->removeElement($follower)) {
+            if ($follower->getFollowingId() === $this) {
+                $follower->setFollowingId(null);
+            }
+        }
 
         return $this;
     }

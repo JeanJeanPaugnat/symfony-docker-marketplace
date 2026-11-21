@@ -8,6 +8,7 @@ use App\Repository\FollowRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: FollowRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_FOLLOW_FOLLOWER_FOLLOWING', columns: ['follower_id_id', 'following_id_id'])]
 class Follow
 {
     #[ORM\Id]
@@ -18,10 +19,12 @@ class Follow
     #[ORM\Column]
     private ?\DateTimeImmutable $created_at = null;
 
-    #[ORM\OneToOne(inversedBy: 'follow', cascade: ['persist', 'remove'])]
+    #[ORM\ManyToOne(inversedBy: 'following')]
+    #[ORM\JoinColumn(nullable: false)]
     private ?User $follower_id = null;
 
-    #[ORM\OneToOne(inversedBy: 'follow', cascade: ['persist', 'remove'])]
+    #[ORM\ManyToOne(inversedBy: 'followers')]
+    #[ORM\JoinColumn(nullable: false)]
     private ?User $following_id = null;
 
     public function getId(): ?int
