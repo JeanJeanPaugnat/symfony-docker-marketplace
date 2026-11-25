@@ -62,44 +62,49 @@
         </section>
 
         <section class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4" aria-label="Statistiques du profil">
-            <div class= bg-[#161618] p-5">
+            <div class="bg-[#161618] p-5">
                 <p class="text-2xl font-bold text-white">{{ nblikes }}</p>
                 <p class="mt-1 text-sm text-neutral-400">Likes</p>
             </div>
-            <div class= bg-[#161618] p-5">
+            <div class="bg-[#161618] p-5">
                 <p class="text-2xl font-bold text-white">{{ nbFollowers }}</p>
                 <p class="mt-1 text-sm text-neutral-400">Abonnés</p>
             </div>
-            <div class= bg-[#161618] p-5">
+            <div class="bg-[#161618] p-5">
                 <p class="text-2xl font-bold text-white">{{ nbFollowing }}</p>
                 <p class="mt-1 text-sm text-neutral-400">Abonnements</p>
             </div>
         </section>
 
-        <div class="flex flex-col">
+        {% set activeTab = app.request.query.get('tab')|default('filters') %}
+
+        <div class="mt-8 flex flex-col">
             {% if isOwnProfile %}
-                <div class="">
-                    <a href="" {% set toggleLikes = false %}>Mes filtres</a>
-                    <a href="" {% set toggleLikes = true %}>Mes likes</a>
+                <div class="flex items-center gap-6 border-b border-white/10">
+                    <a href="{{ path('app_profile', { tab: 'filters' }) }}" 
+                       class="pb-3 text-sm font-semibold transition border-b-2 {{ activeTab != 'likes' ? 'border-purple-500 text-white' : 'border-transparent text-neutral-400 hover:text-neutral-200' }}">
+                        Mes filtres
+                    </a>
+                    <a href="{{ path('app_profile', { tab: 'likes' }) }}" 
+                       class="pb-3 text-sm font-semibold transition border-b-2 {{ activeTab == 'likes' ? 'border-purple-500 text-white' : 'border-transparent text-neutral-400 hover:text-neutral-200' }}">
+                        Mes likes
+                    </a>
                 </div>
             {% endif %}
-            <div class="grid grid-cols-1 mt-6 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {% if toggleLikes === true and isOwnProfile %}
 
-                    {% for filter in filtersLiked %}
+            <div class="grid grid-cols-1 mt-6 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {% if isOwnProfile and activeTab == 'likes' %}
+                    {% for filter in filtersLiked|default([]) %}
                         {{ include('filter/card.html.twig', { filter: filter }) }}
                     {% else %}
-                        <p class="text-sm text-neutral-400">Aucun filtre pour le moment.</p>
+                        <p class="col-span-full text-sm text-neutral-400">Aucun filtre liké pour le moment.</p>
                     {% endfor %}
-
                 {% else %}
-
                     {% for filter in filters %}
                         {{ include('filter/card.html.twig', { filter: filter }) }}
                     {% else %}
-                        <p class="text-sm text-neutral-400">Aucun filtre pour le moment.</p>
+                        <p class="col-span-full text-sm text-neutral-400">Aucun filtre pour le moment.</p>
                     {% endfor %}
-
                 {% endif %}
             </div>
         </div>
