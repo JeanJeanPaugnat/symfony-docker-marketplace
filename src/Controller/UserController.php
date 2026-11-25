@@ -55,7 +55,7 @@ class UserController extends AbstractController
         ]);
     }
 
-    #[Route('user/{id}/follow', name:'app_follow_user', methods:['POST'])]
+    #[Route('/user/{id}/follow', name:'app_follow_user', methods:['POST'])]
     public function followUser(UserRepository $userRepository, EntityManagerInterface $entityManager, FollowRepository $followRepository, int $id): Response
     {
         $currentUser = $this->getUser();
@@ -91,4 +91,5 @@ class UserController extends AbstractController
         
         return $this->redirectToRoute('app_user_profile', ['id' => $id]);
     }
+
 }

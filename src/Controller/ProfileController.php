@@ -24,12 +24,13 @@ class ProfileController extends AbstractController
     {
         $currentUser = $this->getUser();
         if(!$currentUser instanceof User){
-            throw $this->createAccessDeniedException('Connectez-vous pour vous abonner à un utilisateur.');
+            throw $this->createAccessDeniedException('Connectez-vous pour accéder à votre profil.');
         }
 
         $likes = $likeRepository->findBy(['user_id' => $currentUser]);
         $nblikes = count($likes);
-        
+        $filtersLiked = array_map(fn($like) => $like->getFilterId(), $likes);
+
         $filterOfUser = $filterRepository->findBy(['user_id' => $currentUser]);
 
         $nbFollowing = count($currentUser->getFollowing());
@@ -41,6 +42,7 @@ class ProfileController extends AbstractController
             'nbFollowers' => $nbFollowers,
             'nbFollowing' => $nbFollowing,
             'filters' => $filterOfUser,
+            'filtersLiked' => $filtersLiked,
             'isOwnProfile' => true,
         ]);
     }
@@ -107,4 +109,19 @@ class ProfileController extends AbstractController
         return $this->redirectToRoute('app_profile');
     }
 
+    // #[Route('/profile/likes', name:'app_likes_profile', methods:['GET'])]
+    // public function getLikesUser(UserRepository $userRepository, LikeRepository $likeRepository): Response
+    // {
+    //     $currentUser = $this->getUser();
+    //     if(!$currentUser instanceof User) {
+    //         throw $this->createAccessDeniedException('Connectez-vous pour voir vos likes.');
+    //     }
+
+    //     $filtersLiked = $likeRepository->findBy(['user_id' => $currentUser]);
+
+
+    //     return $this->redirectToRoute('app_profile', [
+    //         'filtersLiked' => $filtersLiked,
+    //     ]); 
+    // }
 }
