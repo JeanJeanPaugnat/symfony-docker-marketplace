@@ -109,19 +109,4 @@ class ProfileController extends AbstractController
         return $this->redirectToRoute('app_profile');
     }
 
-    // #[Route('/profile/likes', name:'app_likes_profile', methods:['GET'])]
-    // public function getLikesUser(UserRepository $userRepository, LikeRepository $likeRepository): Response
-    // {
-    //     $currentUser = $this->getUser();
-    //     if(!$currentUser instanceof User) {
-    //         throw $this->createAccessDeniedException('Connectez-vous pour voir vos likes.');
-    //     }
-
-    //     $filtersLiked = $likeRepository->findBy(['user_id' => $currentUser]);
-
-
-    //     return $this->redirectToRoute('app_profile', [
-    //         'filtersLiked' => $filtersLiked,
-    //     ]); 
-    // }
 }

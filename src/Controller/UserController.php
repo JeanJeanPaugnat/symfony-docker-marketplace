@@ -38,6 +38,7 @@ class UserController extends AbstractController
 
         $likes = $likeRepository->findBy(['user_id' => $user]);
         $nblikes = count($likes);
+        $filtersLiked = array_map(fn($like) => $like->getFilterId(), $likes);
         
         $filterOfUser = $filterRepository->findBy(['user_id' => $user]);
 
@@ -50,6 +51,7 @@ class UserController extends AbstractController
             'nbFollowers' => $nbFollowers,
             'nbFollowing' => $nbFollowing,
             'filters' => $filterOfUser,
+            'filtersLiked' => $filtersLiked,
             'isFollowing' => $isFollowing,
             'isOwnProfile' => $currentUser !== null && $currentUser->getUserIdentifier() === $user->getUserIdentifier(),
         ]);
