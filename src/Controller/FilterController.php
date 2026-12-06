@@ -177,6 +177,7 @@ class FilterController extends AbstractController
         $entityManager->persist($newFilter);
         $entityManager->flush();
 
+
         return $this->redirectToRoute('home_page');
     }
 
@@ -216,11 +217,12 @@ class FilterController extends AbstractController
             $filesystem->remove($oldThumbnailPath);
         }
 
+
         return $this->redirectToRoute('app_get_filter', ['id' => $id]);
     }
 
     /**
-     * @return array{filename: string, thumbnailFilename: string, thumbnailExtension: string}
+     * @return array{filename: string, thumbnailFilename: string, thumbnailExtension: string, warnings: string[]}
      */
     private function storeUploadedFiles(Request $request): array
     {
@@ -254,7 +256,6 @@ class FilterController extends AbstractController
         (new Filesystem())->mkdir([$uploadDirectory, $thumbnailDirectory]);
 
         $warnings = $this->validator->validate($filterFile);
-        var_dump($warnings); 
 
         $thumbnailFile->move($thumbnailDirectory, $thumbnailFilename);
         $filterFile->move($uploadDirectory, $filename);
@@ -263,6 +264,7 @@ class FilterController extends AbstractController
             'filename' => $filename,
             'thumbnailFilename' => $thumbnailFilename,
             'thumbnailExtension' => '.' . $thumbnailExtension,
+            'warnings' => $warnings,
         ];
     }
 
