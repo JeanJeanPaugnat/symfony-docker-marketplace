@@ -13,6 +13,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
+use App\Service\P5FilterValidator;
+
 use App\Entity\Filter;
 use App\Entity\User;
 use App\Entity\Like;
@@ -21,8 +23,12 @@ use App\Repository\LikeRepository;
 
 class FilterController extends AbstractController
 {
+    // Le validateur est injecté une seule fois ici, puis accessible via $this->validator
+    public function __construct(
+        private P5FilterValidator $validator,
+    ) {
+    }
 
-    // ??
     #[Route('/filter', name: 'app_filter', methods:'POST')]
     public function index(FilterRepository $FilterRepository): Response
     {
@@ -229,9 +235,10 @@ class FilterController extends AbstractController
         }
 
         $filterExtension = strtolower($filterFile->getClientOriginalExtension());
-        if (!in_array($filterExtension, ['js', 'p5js'], true)) {
-            throw new BadRequestHttpException('Le fichier du filtre doit être un fichier .js ou .p5js.');
+        if (!in_array($filterExtension, ['js'], true)) {
+            throw new BadRequestHttpException('Le fichier du filtre doit être un fichier .js.');
         }
+
 
         $thumbnailExtension = match ($thumbnailFile->getMimeType()) {
             'image/jpeg' => 'jpg',
@@ -245,6 +252,9 @@ class FilterController extends AbstractController
         $uploadDirectory = $this->getUploadDirectory();
         $thumbnailDirectory = $uploadDirectory . DIRECTORY_SEPARATOR . 'thumbnails';
         (new Filesystem())->mkdir([$uploadDirectory, $thumbnailDirectory]);
+
+        $warnings = $this->validator->validate($filterFile);
+        var_dump($warnings); 
 
         $thumbnailFile->move($thumbnailDirectory, $thumbnailFilename);
         $filterFile->move($uploadDirectory, $filename);
