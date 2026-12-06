@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Service;
+
+use Peast\Peast;
+use Peast\Syntax\Exception as PeastSyntaxException;
+use Peast\Syntax\Node\Node;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+
+final class P5FilterValidator
+{
+    private const MAX_FILTER_SIZE = 500 * 1024;
+
+    private const SUSPICIOUS = [
+        'eval', 'Function',                             // exécuter du code dynamique
+        'fetch', 'XMLHttpRequest', 'WebSocket',         // réseau (exfiltration de données)
+        'EventSource', 'sendBeacon',
+        'cookie', 'localStorage', 'sessionStorage', 'indexedDB', // données de l'utilisateur
+        'importScripts', 'Worker',                      // charger d'autres scripts
+    ];
+
+    // Objets globaux du navigateur par lesquels on peut atteindre n'importe quelle API
+    private const GLOBAL_OBJECTS = ['window', 'document', 'globalThis', 'self', 'navigator'];
+
+    public function validate(UploadedFile $file): array
+    {
+        // verifie la taille du fichier envoyé
+        if($file->getSize() > self::MAX_FILTER_SIZE) {
+            throw new BadRequestHttpException('Le fichier du filtre est trop volumineux. Taille maximale autorisée : 500 Ko.');
+        }
+
+        // verifie le vrai type mime du fichier envoyé
+        $mime = $file->getMimeType();
+        $allowedMimes = ['text/plain', 'application/javascript', 'text/javascript', 'application/x-javascript'];
+        if (!in_array($mime, $allowedMimes, true)) {
+            throw new BadRequestHttpException('Le fichier ne semble pas être du JavaScript.');
+        }
+
+        // verifie le texte du fichier si ça ressemble à un P5.js
+        $content = file_get_contents($file->getPathname());
+        if ($content === false || trim($content) === '') {
+            throw new BadRequestHttpException('Le fichier du filtre est vide.');
+        }
+        
+        // Un fichier texte ne contient jamais d'octet nul : c'est la signature d'un binaire
+        if (str_contains($content, "\0")) {
+            throw new BadRequestHttpException('Le fichier contient des données binaires.');
+        }
+
+        // Le texte doit être de l'UTF-8 valide
+        if (!mb_check_encoding($content, 'UTF-8')) {
+            throw new BadRequestHttpException('Le fichier doit être encodé en UTF-8.');
+        }
+
+        // On retire le BOM UTF-8 éventuel (ajouté par certains éditeurs Windows)
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
+
+        // ÉTAPE 4 : vérifie que c'est du JS syntaxiquement valide
+        // On transforme le code en arbre (AST) sans jamais l'exécuter.
+        try {
+            $ast = Peast::latest($content)->parse();
+        } catch (PeastSyntaxException $e) {
+            throw new BadRequestHttpException(sprintf(
+                'Erreur de syntaxe JS ligne %d : %s',
+                $e->getPosition()->getLine(),
+                $e->getMessage()
+            ));
+        }
+
+        // vérifie que c'est bien un sketch p5 (setup() ou draw())
+        $this->assertIsP5Sketch($ast);
+
+        // repère les APIs qu'un filtre graphique n'a pas à utiliser
+        return $this->findSuspiciousCode($ast);
+    }
+
+    /**
+     * Cherche une fonction setup() ou draw(), quelle que soit la façon de l'écrire.
+     */
+    private function assertIsP5Sketch(Node $ast): void
+    {
+        $foundFunctions = [];
+
+        $ast->traverse(function (Node $node) use (&$foundFunctions) {
+            switch ($node->getType()) {
+                // function setup() { ... }
+                case 'FunctionDeclaration':
+                    if ($node->getId() !== null) {
+                        $foundFunctions[] = $node->getId()->getName();
+                    }
+                    break;
+
+                // const setup = () => { ... }   ou   let draw = function () { ... }
+                case 'VariableDeclarator':
+                    if ($node->getId()->getType() === 'Identifier') {
+                        $foundFunctions[] = $node->getId()->getName();
+                    }
+                    break;
+
+                // setup = () => {}   ou mode instance p5 : p.setup = () => {}
+                case 'AssignmentExpression':
+                    $left = $node->getLeft();
+                    if ($left->getType() === 'Identifier') {
+                        $foundFunctions[] = $left->getName();
+                    } elseif ($left->getType() === 'MemberExpression'
+                        && !$left->getComputed()
+                        && $left->getProperty()->getType() === 'Identifier') {
+                        $foundFunctions[] = $left->getProperty()->getName();
+                    }
+                    break;
+            }
+        });
+
+        if (!array_intersect(['setup', 'draw'], $foundFunctions)) {
+            throw new BadRequestHttpException('Un filtre p5.js doit définir une fonction setup() ou draw().');
+        }
+    }
+
+
+    private function findSuspiciousCode(Node $ast): array
+    {
+        $warnings = [];
+
+        $ast->traverse(function (Node $node) use (&$warnings) {
+            $line = $node->getLocation()->getStart()->getLine();
+
+            switch ($node->getType()) {
+                // fetch(...), eval(...), et aussi les propriétés : document.cookie, navigator.sendBeacon
+                case 'Identifier':
+                    if (in_array($node->getName(), self::SUSPICIOUS, true)) {
+                        $warnings[] = sprintf('%s (ligne %d)', $node->getName(), $line);
+                    }
+                    break;
+
+                // Chaînes qui contiennent un nom suspect : window['fetch'], new Function('...')
+                case 'Literal':
+                    if (is_string($node->getValue()) && in_array($node->getValue(), self::SUSPICIOUS, true)) {
+                        $warnings[] = sprintf('chaîne "%s" (ligne %d)', $node->getValue(), $line);
+                    }
+                    break;
+
+                // import('https://...') : charge du code externe
+                case 'ImportExpression':
+                    $warnings[] = sprintf('import() dynamique (ligne %d)', $line);
+                    break;
+
+                // window['fe' + 'tch'] : accès calculé sur un objet global = tentative de contournement
+                case 'MemberExpression':
+                    $object = $node->getObject();
+                    if ($node->getComputed()
+                        && $object->getType() === 'Identifier'
+                        && in_array($object->getName(), self::GLOBAL_OBJECTS, true)
+                        && $node->getProperty()->getType() !== 'Literal') {
+                        $warnings[] = sprintf('accès dynamique à %s[...] (ligne %d)', $object->getName(), $line);
+                    }
+                    break;
+            }
+        });
+
+        return array_values(array_unique($warnings));
+    }
+}

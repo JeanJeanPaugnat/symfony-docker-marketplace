@@ -20,7 +20,7 @@ class GoogleController extends AbstractController
     {
         // Redirige vers Google
         return $clientRegistry
-            ->getClient('google') // clé définie dans config/packages/knpu_oauth2_client.yaml
+            ->getClient('google')
             ->redirect(['profile', 'email'], []);
     }
 
