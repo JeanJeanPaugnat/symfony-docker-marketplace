@@ -27,6 +27,8 @@ security:
                 path: app_logout
                 # where to redirect after logout
                 # target: app_any_route
+            # access_token:
+            #     token_handler: App\Security\AccessTokenHandler
 
             # Activate different ways to authenticate:
             # https://symfony.com/doc/current/security.html#the-firewall
