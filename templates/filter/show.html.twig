@@ -12,6 +12,13 @@
             <a href="" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
                 Modifier
             </a>
+
+            <form method="post" action="{{ path('app_delete_filter', {id: filter.id}) }}" onsubmit="return confirm('Supprimer ce filtre ?');">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete_filter_' ~ filter.id) }}">
+                <button type="submit" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+                    Supprimer
+                </button>
+            </form>
         {% endif %}
     </div>
         <article class="overflow-hidden bg-[#161618] shadow-lg shadow-black/20">
