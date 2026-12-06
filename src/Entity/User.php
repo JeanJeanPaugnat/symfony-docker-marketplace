@@ -171,7 +171,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function setRoles(array $roles): static
     {
-        $allowed = ['ROLE_USER', 'USER_ADMIN'];
+        $allowed = ['ROLE_USER', 'ROLE_ADMIN'];
 
         if (!empty(array_diff($roles, $allowed))) {
             throw new \InvalidArgumentException('Invalid roles provided.');
@@ -325,6 +325,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->isVerified = $isVerified;
 
         return $this;
+    }
+
+    public function __toString(): string
+    {
+        return (string) $this->username;
     }
 
 
