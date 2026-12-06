@@ -43,7 +43,7 @@ class Filter
     /**
      * @var Collection<int, Like>
      */
-    #[ORM\OneToMany(targetEntity: Like::class, mappedBy: 'filter_id')]
+    #[ORM\OneToMany(targetEntity: Like::class, mappedBy: 'filter_id', cascade: ['remove'], orphanRemoval: true)]
     private Collection $likes;
 
     public function __construct()

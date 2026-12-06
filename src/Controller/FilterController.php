@@ -60,6 +60,42 @@ class FilterController extends AbstractController
         ]);
     }
 
+    #[Route('/filter/{id}/delete', name: 'app_delete_filter', methods:['POST'], requirements: ['id' => '\d+'])]
+    public function deleteFilter(FilterRepository $FilterRepository, Request $request, EntityManagerInterface $entityManager, int $id): Response
+    {
+
+        $filter = $FilterRepository->find($id);
+        if (!$filter) {
+            throw $this->createNotFoundException('Filter not found');
+        }
+
+        $csrfToken = $request->request->get('_token');
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('delete_filter_' . $id, $csrfToken)) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        $user = $this->getUser();
+        if (!$user instanceof User || $filter->getUserId()?->getId() !== $user->getId()) {
+            throw $this->createAccessDeniedException('Seul le propriétaire peut supprimer ce filtre.');
+        }
+
+        $filePath = $this->getDownloadPath($filter);
+        $thumbnailPath = $this->getThumbnailPath($filter);
+
+        $entityManager->remove($filter);
+        $entityManager->flush();
+
+        $filesystem = new Filesystem();
+        if ($filePath !== null) {
+            $filesystem->remove($filePath);
+        }
+        if ($thumbnailPath !== null) {
+            $filesystem->remove($thumbnailPath);
+        }
+
+        return $this->redirectToRoute('home_page');
+    }
+
     #[Route('/filter/{id}/like', name: 'app_like_filter', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function likeFilter(FilterRepository $FilterRepository, EntityManagerInterface $entityManager, LikeRepository $likeRepository, int $id): Response
     {
