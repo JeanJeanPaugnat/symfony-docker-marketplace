@@ -7,9 +7,10 @@
     {% set isFollowing = isFollowing is defined ? isFollowing : false  %}
     {% set isOwnProfile = isOwnProfile is defined ? isOwnProfile : true %}
     {% set username = profileUser ? profileUser.username|default('Utilisateur') : 'Invité' %}
+    {% set toggleLikes = true %}
 
     <main class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
-        <section class="border border-white/10 bg-[#161618] p-6 sm:p-8" aria-labelledby="profile-heading">
+        <section class="bg-[#161618] p-6 sm:p-8" aria-labelledby="profile-heading">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
                 <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-purple-500/15 text-3xl font-bold text-purple-300" aria-hidden="true">
                     X
@@ -25,7 +26,7 @@
                 </div>
                 {% if isOwnProfile %}
                     <p class="mt-4 flex gap-2 sm:mt-0 self-autol sm:ml-auto">
-                        <a href="{{ path('app_edit_profile') }}" class="inline-flex items-center border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+                        <a href="{{ path('app_edit_profile') }}" class="inline-flex items-center px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
                             Modifier
                         </a>
                         <a href="{{ path('app_logout') }}" class="inline-flex items-center bg-purple-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500">
@@ -38,7 +39,7 @@
                         {% if isFollowing %}
                             <button
                                 type="submit"
-                                class="inline-flex items-center border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white"
+                                class="inline-flex items-center px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white"
                             >
                             Se désabonner
                             </button>
@@ -61,26 +62,51 @@
         </section>
 
         <section class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4" aria-label="Statistiques du profil">
-            <div class="border border-white/10 bg-[#161618] p-5">
+            <div class="bg-[#161618] p-5">
                 <p class="text-2xl font-bold text-white">{{ nblikes }}</p>
                 <p class="mt-1 text-sm text-neutral-400">Likes</p>
             </div>
-            <div class="border border-white/10 bg-[#161618] p-5">
+            <div class="bg-[#161618] p-5">
                 <p class="text-2xl font-bold text-white">{{ nbFollowers }}</p>
                 <p class="mt-1 text-sm text-neutral-400">Abonnés</p>
             </div>
-            <div class="border border-white/10 bg-[#161618] p-5">
+            <div class="bg-[#161618] p-5">
                 <p class="text-2xl font-bold text-white">{{ nbFollowing }}</p>
                 <p class="mt-1 text-sm text-neutral-400">Abonnements</p>
             </div>
         </section>
 
-        <div class="grid grid-cols-1 mt-6 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {% for filter in filters %}
-                {{ include('filter/card.html.twig', { filter: filter }) }}
-            {% else %}
-                <p class="text-sm text-neutral-400">Aucun filtre pour le moment.</p>
-            {% endfor %}
+        {% set activeTab = app.request.query.get('tab')|default('filters') %}
+
+        <div class="mt-8 flex flex-col">
+            {% if isOwnProfile %}
+                <div class="flex items-center gap-6 border-b border-white/10">
+                    <a href="{{ path('app_profile', { tab: 'filters' }) }}" 
+                       class="pb-3 text-sm font-semibold transition border-b-2 {{ activeTab != 'likes' ? 'border-purple-500 text-white' : 'border-transparent text-neutral-400 hover:text-neutral-200' }}">
+                        Mes filtres
+                    </a>
+                    <a href="{{ path('app_profile', { tab: 'likes' }) }}" 
+                       class="pb-3 text-sm font-semibold transition border-b-2 {{ activeTab == 'likes' ? 'border-purple-500 text-white' : 'border-transparent text-neutral-400 hover:text-neutral-200' }}">
+                        Mes likes
+                    </a>
+                </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 mt-6 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {% if isOwnProfile and activeTab == 'likes' %}
+                    {% for filter in filtersLiked|default([]) %}
+                        {{ include('filter/card.html.twig', { filter: filter }) }}
+                    {% else %}
+                        <p class="col-span-full text-sm text-neutral-400">Aucun filtre liké pour le moment.</p>
+                    {% endfor %}
+                {% else %}
+                    {% for filter in filters %}
+                        {{ include('filter/card.html.twig', { filter: filter }) }}
+                    {% else %}
+                        <p class="col-span-full text-sm text-neutral-400">Aucun filtre pour le moment.</p>
+                    {% endfor %}
+                {% endif %}
+            </div>
         </div>
     </main>
 {% endblock %}

@@ -38,6 +38,7 @@ class UserController extends AbstractController
 
         $likes = $likeRepository->findBy(['user_id' => $user]);
         $nblikes = count($likes);
+        $filtersLiked = array_map(fn($like) => $like->getFilterId(), $likes);
         
         $filterOfUser = $filterRepository->findBy(['user_id' => $user]);
 
@@ -50,12 +51,13 @@ class UserController extends AbstractController
             'nbFollowers' => $nbFollowers,
             'nbFollowing' => $nbFollowing,
             'filters' => $filterOfUser,
+            'filtersLiked' => $filtersLiked,
             'isFollowing' => $isFollowing,
             'isOwnProfile' => $currentUser !== null && $currentUser->getUserIdentifier() === $user->getUserIdentifier(),
         ]);
     }
 
-    #[Route('user/{id}/follow', name:'app_follow_user', methods:['POST'])]
+    #[Route('/user/{id}/follow', name:'app_follow_user', methods:['POST'])]
     public function followUser(UserRepository $userRepository, EntityManagerInterface $entityManager, FollowRepository $followRepository, int $id): Response
     {
         $currentUser = $this->getUser();
@@ -91,4 +93,5 @@ class UserController extends AbstractController
         
         return $this->redirectToRoute('app_user_profile', ['id' => $id]);
     }
+
 }

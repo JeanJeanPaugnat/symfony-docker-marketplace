@@ -14,7 +14,7 @@
             </a>
         {% endif %}
     </div>
-        <article class="overflow-hidden border border-white/10 bg-[#161618] shadow-lg shadow-black/20">
+        <article class="overflow-hidden bg-[#161618] shadow-lg shadow-black/20">
             <img
                 src="{{ thumbnailAvailable ? path('app_filter_thumbnail', {id: filter.id}) : asset('logo-sketch.png') }}"
                 alt="Aperçu de {{ filter.title }}"
