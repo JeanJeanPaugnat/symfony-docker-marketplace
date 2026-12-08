@@ -23,7 +23,7 @@ final class P5FilterValidator
     // Objets globaux du navigateur par lesquels on peut atteindre n'importe quelle API
     private const GLOBAL_OBJECTS = ['window', 'document', 'globalThis', 'self', 'navigator'];
 
-    public function validate(UploadedFile $file): array
+    public function validate(UploadedFile $file): void
     {
         // verifie la taille du fichier envoyé
         if($file->getSize() > self::MAX_FILTER_SIZE) {
@@ -56,7 +56,7 @@ final class P5FilterValidator
         // On retire le BOM UTF-8 éventuel (ajouté par certains éditeurs Windows)
         $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
 
-        // ÉTAPE 4 : vérifie que c'est du JS syntaxiquement valide
+        // vérifie que c'est du JS syntaxiquement valide
         // On transforme le code en arbre (AST) sans jamais l'exécuter.
         try {
             $ast = Peast::latest($content)->parse();
@@ -71,8 +71,11 @@ final class P5FilterValidator
         // vérifie que c'est bien un sketch p5 (setup() ou draw())
         $this->assertIsP5Sketch($ast);
 
-        // repère les APIs qu'un filtre graphique n'a pas à utiliser
-        return $this->findSuspiciousCode($ast);
+        // refuse les filtres qui utilisent des APIs qu'un filtre graphique n'a pas à utiliser
+        $suspicious = $this->findSuspiciousCode($ast);
+        if ($suspicious !== []) {
+            throw new BadRequestHttpException('Le filtre utilise du code non autorisé : ' . implode(', ', $suspicious) . '.');
+        }
     }
 
     /**

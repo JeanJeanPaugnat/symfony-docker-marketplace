@@ -60,6 +60,7 @@
 
                 <div class="mt-8 flex flex-wrap gap-6 border-t border-white/10 pt-5 text-sm text-neutral-400">
                     <form method="POST" action="{{ path('app_like_filter', {id: filter.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('like_filter_' ~ filter.id) }}">
                         <button
                             type="submit"
                             aria-pressed="{{ isLiked ? 'true' : 'false' }}"

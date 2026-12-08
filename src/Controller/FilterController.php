@@ -29,17 +29,6 @@ class FilterController extends AbstractController
     ) {
     }
 
-    #[Route('/filter', name: 'app_filter', methods:'POST')]
-    public function index(FilterRepository $FilterRepository): Response
-    {
-        $filters = $FilterRepository->findAll();
-        
-        // return $this->render('filter/index.html.twig', [
-        //     'controller_name' => 'FilterController',
-        // ]);
-        return $this->json($filters);
-    }
-
     #[Route('/filter/{id}', name: 'app_get_filter', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function getFilters(FilterRepository $FilterRepository, LikeRepository $likeRepository, int $id): Response
     {
@@ -97,11 +86,16 @@ class FilterController extends AbstractController
     }
 
     #[Route('/filter/{id}/like', name: 'app_like_filter', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function likeFilter(FilterRepository $FilterRepository, EntityManagerInterface $entityManager, LikeRepository $likeRepository, int $id): Response
+    public function likeFilter(FilterRepository $FilterRepository, EntityManagerInterface $entityManager, LikeRepository $likeRepository, Request $request, int $id): Response
     {
         $currentUser = $this->getUser();
         if(!$currentUser instanceof User) {
             throw $this->createAccessDeniedException('Connectez-vous pour liker un filtre.');
+        }
+
+        $csrfToken = $request->request->get('_token');
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('like_filter_' . $id, $csrfToken)) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
         }
 
         $filter = $FilterRepository->find($id);
@@ -258,7 +252,7 @@ class FilterController extends AbstractController
     }
 
     /**
-     * @return array{filename: string, thumbnailFilename: string, thumbnailExtension: string, warnings: string[]}
+     * @return array{filename: string, thumbnailFilename: string, thumbnailExtension: string}
      */
     private function storeUploadedFiles(Request $request): array
     {
@@ -291,7 +285,7 @@ class FilterController extends AbstractController
         $thumbnailDirectory = $uploadDirectory . DIRECTORY_SEPARATOR . 'thumbnails';
         (new Filesystem())->mkdir([$uploadDirectory, $thumbnailDirectory]);
 
-        $warnings = $this->validator->validate($filterFile);
+        $this->validator->validate($filterFile);
 
         $thumbnailFile->move($thumbnailDirectory, $thumbnailFilename);
         $filterFile->move($uploadDirectory, $filename);
@@ -300,7 +294,6 @@ class FilterController extends AbstractController
             'filename' => $filename,
             'thumbnailFilename' => $thumbnailFilename,
             'thumbnailExtension' => '.' . $thumbnailExtension,
-            'warnings' => $warnings,
         ];
     }
 
