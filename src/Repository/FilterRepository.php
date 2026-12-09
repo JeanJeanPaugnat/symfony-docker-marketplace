@@ -4,6 +4,9 @@ namespace App\Repository;
 
 use App\Entity\Filter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
+use Doctrine\ORM\Tools\Pagination\Window;
+use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -11,33 +14,28 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class FilterRepository extends ServiceEntityRepository
 {
+    public const PER_PAGE = 12;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Filter::class);
     }
 
-//    /**
-//     * @return Filter[] Returns an array of Filter objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('f')
-//            ->andWhere('f.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('f.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
+    /**
+     * Filtres les plus récents, page par page, avec leur auteur chargé
+     * dans la même requête (évite une requête par carte).
+     *
+     * @return WindowPage<Filter>
+     */
+    public function findLatestPaginated(int $page): WindowPage
+    {
+        $query = $this->createQueryBuilder('f')
+            ->addSelect('u')
+            ->innerJoin('f.user_id', 'u')
+            ->orderBy('f.created_at', 'DESC')
+            ->addOrderBy('f.id', 'DESC');
 
-//    public function findOneBySomeField($value): ?Filter
-//    {
-//        return $this->createQueryBuilder('f')
-//            ->andWhere('f.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+        return (new OffsetPaginator(fetchJoinCollection: false))
+            ->paginate($query, Window::fromPageNumberAndSize(max(1, $page), self::PER_PAGE));
+    }
 }

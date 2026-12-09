@@ -43,5 +43,17 @@
                 {% endfor %}
             </div>
 
+        {% if filters.hasToPaginate %}
+            {% set page = filters.pageNumber %}
+            <nav class="mt-8 flex items-center justify-center gap-4 text-sm text-neutral-400" aria-label="Pagination">
+                {% if filters.hasPreviousPage %}
+                    <a href="{{ path('home_page', {page: page - 1}) }}" class="border border-white/10 px-3 py-2 hover:border-purple-400/50 hover:text-white">&larr; Précédent</a>
+                {% endif %}
+                <span>Page {{ page }} / {{ filters.pageCount }}</span>
+                {% if filters.hasNextPage %}
+                    <a href="{{ path('home_page', {page: page + 1}) }}" class="border border-white/10 px-3 py-2 hover:border-purple-400/50 hover:text-white">Suivant &rarr;</a>
+                {% endif %}
+            </nav>
+        {% endif %}
     </main>
 {% endblock %}

@@ -6,7 +6,9 @@ use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
+use KnpU\OAuth2ClientBundle\Exception\OAuth2ClientException;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -31,6 +33,7 @@ class GoogleController extends AbstractController
         UserRepository $userRepository,
         EntityManagerInterface $entityManager,
         Security $security,
+        LoggerInterface $logger,
     ): Response {
         /** @var \KnpU\OAuth2ClientBundle\Client\Provider\GoogleClient $client */
         $client = $clientRegistry->getClient('google');
@@ -38,8 +41,11 @@ class GoogleController extends AbstractController
         try {
             /** @var \League\OAuth2\Client\Provider\GoogleUser $googleUser */
             $googleUser = $client->fetchUser();
-        } catch (IdentityProviderException $e) {
-            $this->addFlash('error', 'La connexion avec Google a échoué : ' . $e->getMessage());
+        } catch (IdentityProviderException|OAuth2ClientException $e) {
+            // OAuth2ClientException : l'utilisateur a annulé sur Google, ou state invalide
+            // Le détail technique va dans les logs, pas à l'utilisateur
+            $logger->warning('Google OAuth failed', ['exception' => $e]);
+            $this->addFlash('error', 'La connexion avec Google a échoué, réessaie.');
 
             return $this->redirectToRoute('app_login');
         }
