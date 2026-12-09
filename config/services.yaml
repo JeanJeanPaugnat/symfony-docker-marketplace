@@ -23,3 +23,8 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    parameters:
+        # Les tests n'écrivent pas dans le vrai dossier d'upload (monté depuis ./uploads)
+        app.filter_upload_directory: '%kernel.project_dir%/var/test-uploads'

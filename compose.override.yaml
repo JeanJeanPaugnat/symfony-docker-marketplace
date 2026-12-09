@@ -32,6 +32,9 @@ services:
   database:
     ports:
       - "3306"
+    volumes:
+      # crée la base de test au premier démarrage (voir le script)
+      - ./docker/db/init:/docker-entrypoint-initdb.d:ro
 ###< doctrine/doctrine-bundle ###
 
   # Outil de dev uniquement : n'est pas lancé avec compose.prod.yaml
