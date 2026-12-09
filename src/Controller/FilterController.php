@@ -132,7 +132,7 @@ class FilterController extends AbstractController
             throw $this->createNotFoundException('Filter file not found');
         }
 
-        $filter->setDownloadsCount(($filter->getDownloadsCount() ?? 0) + 1);
+        $filter->setDownloadsCount($filter->getDownloadsCount() + 1);
         $entityManager->flush();
 
         $response = new BinaryFileResponse($filePath);

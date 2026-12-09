@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: FilterRepository::class)]
 class Filter
@@ -19,25 +20,29 @@ class Filter
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Le titre est obligatoire.')]
+    #[Assert\Length(max: 255)]
     private ?string $title = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Length(max: 5000)]
     private ?string $description = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?int $downloads_count = null;
+    #[ORM\Column(options: ['default' => 0])]
+    #[Assert\PositiveOrZero]
+    private int $downloads_count = 0;
 
-    #[ORM\Column(nullable: true)]
+    #[ORM\Column]
     private ?\DateTimeImmutable $created_at = null;
 
     #[ORM\ManyToOne(inversedBy: 'filters')]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $user_id = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(length: 255)]
     private ?string $filename = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(length: 255)]
     private ?string $thumbnail_filename = null;
 
     /**
@@ -80,7 +85,7 @@ class Filter
         return $this;
     }
 
-    public function getDownloadsCount(): ?int
+    public function getDownloadsCount(): int
     {
         return $this->downloads_count;
     }
@@ -134,7 +139,7 @@ class Filter
         return $this->thumbnail_filename;
     }
 
-    public function setThumbnailFilename(?string $thumbnail_filename): static
+    public function setThumbnailFilename(string $thumbnail_filename): static
     {
         $this->thumbnail_filename = $thumbnail_filename;
 
