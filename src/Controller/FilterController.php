@@ -235,8 +235,7 @@ class FilterController extends AbstractController
 
         $filter
             ->setFilename($uploadedFiles['filename'])
-            ->setThumbnailFilename($uploadedFiles['thumbnailFilename'])
-            ->setThumbnailExtension($uploadedFiles['thumbnailExtension']);
+            ->setThumbnailFilename($uploadedFiles['thumbnailFilename']);
         $entityManager->flush();
 
         $filesystem = new Filesystem();
@@ -252,7 +251,7 @@ class FilterController extends AbstractController
     }
 
     /**
-     * @return array{filename: string, thumbnailFilename: string, thumbnailExtension: string}
+     * @return array{filename: string, thumbnailFilename: string}
      */
     private function storeUploadedFiles(Request $request): array
     {
@@ -293,7 +292,6 @@ class FilterController extends AbstractController
         return [
             'filename' => $filename,
             'thumbnailFilename' => $thumbnailFilename,
-            'thumbnailExtension' => '.' . $thumbnailExtension,
         ];
     }
 

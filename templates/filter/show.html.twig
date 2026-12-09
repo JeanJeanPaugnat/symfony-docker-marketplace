@@ -9,7 +9,7 @@
             &larr; Retour à l'accueil
         </a>
         {% if app.user and filter.userId and app.user.id == filter.userId.id %}
-            <a href="" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+            <a href="#filter-files" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
                 Modifier
             </a>
 
@@ -87,8 +87,9 @@
 
                 
 
-                {# {% if app.user and filter.userId and app.user.id == filter.userId.id %}
+                {% if app.user and filter.userId and app.user.id == filter.userId.id %}
                     <form
+                        id="filter-files"
                         action="{{ path('app_update_filter_files', {id: filter.id}) }}"
                         method="post"
                         enctype="multipart/form-data"
@@ -98,8 +99,8 @@
                         <h2 class="text-lg font-semibold text-white">Gérer les fichiers</h2>
 
                         <div>
-                            <label for="filter_file" class="mb-1 block text-sm text-neutral-300">Fichier du filtre (.js ou .p5js)</label>
-                            <input id="filter_file" name="filter_file" type="file" accept=".js,.p5js" required class="block w-full text-sm text-neutral-400">
+                            <label for="filter_file" class="mb-1 block text-sm text-neutral-300">Fichier du filtre (.js)</label>
+                            <input id="filter_file" name="filter_file" type="file" accept=".js" required class="block w-full text-sm text-neutral-400">
                         </div>
 
                         <div>
@@ -111,7 +112,7 @@
                             Enregistrer les fichiers
                         </button>
                     </form>
-                {% endif %} #}
+                {% endif %}
             </div>
         </article>
     </main>
