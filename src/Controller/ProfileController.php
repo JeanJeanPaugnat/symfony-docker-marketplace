@@ -2,52 +2,31 @@
 
 namespace App\Controller;
 
-use App\Repository\FilterRepository;
-use App\Repository\FollowRepository;
-use App\Repository\LikeRepository;
+use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Service\ProfileViewBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-use App\Entity\Follow;
-use App\Entity\User;
-
 class ProfileController extends AbstractController
 {
     #[Route('/profile', name: 'app_profile')]
-    public function index(UserRepository $userRepository, FollowRepository $followRepository, LikeRepository $likeRepository, FilterRepository $filterRepository): Response
+    public function index(ProfileViewBuilder $profileViewBuilder): Response
     {
         $currentUser = $this->getUser();
         if(!$currentUser instanceof User){
             throw $this->createAccessDeniedException('Connectez-vous pour accéder à votre profil.');
         }
 
-        $likes = $likeRepository->findBy(['user_id' => $currentUser]);
-        $nblikes = count($likes);
-        $filtersLiked = array_map(fn($like) => $like->getFilterId(), $likes);
-
-        $filterOfUser = $filterRepository->findBy(['user_id' => $currentUser]);
-
-        $nbFollowing = count($currentUser->getFollowing());
-        $nbFollowers = count($currentUser->getFollowers());
-    
-        return $this->render('profile/index.html.twig', [
-            'profileUser' => $currentUser,
-            'nblikes' => $nblikes,
-            'nbFollowers' => $nbFollowers,
-            'nbFollowing' => $nbFollowing,
-            'filters' => $filterOfUser,
-            'filtersLiked' => $filtersLiked,
-            'isOwnProfile' => true,
-        ]);
+        return $this->render('profile/index.html.twig', $profileViewBuilder->build($currentUser, $currentUser));
     }
 
     #[Route('/profile/edit', name:'app_edit_profile', methods:'GET')]
