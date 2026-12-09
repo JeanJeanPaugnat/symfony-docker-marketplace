@@ -11,6 +11,14 @@
             <img src="{{ asset('logo-sketch.png') }}" alt="Logo" class="h-12 w-auto">
         </div>
 
+        {# Messages flash (inscription, confirmation d'e-mail, connexion Google, compte désactivé) #}
+        {% for message in app.flashes('success') %}
+            <div class="mb-6 p-3.5 bg-green-950/40 text-green-400 text-xs">{{ message }}</div>
+        {% endfor %}
+        {% for message in app.flashes('error') %}
+            <div class="mb-6 p-3.5 bg-red-950/40 text-red-400 text-xs">{{ message }}</div>
+        {% endfor %}
+
         {# Messages d'erreur #}
         {% if error %}
             <div class="mb-6 p-3.5 bg-red-950/40 text-red-400 text-xs flex items-center gap-2.5">

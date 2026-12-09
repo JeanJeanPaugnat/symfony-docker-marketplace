@@ -12,6 +12,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccountStatusException;
 
 class GoogleController extends AbstractController
 {
@@ -68,11 +69,20 @@ class GoogleController extends AbstractController
             $user->setIsVerified(true);
 
             $entityManager->persist($user);
-            $entityManager->flush();
         }
 
-        // On connecte l'utilisateur sur le firewall "main"
-        $security->login($user, 'form_login', 'main');
+        // Google a vérifié cette adresse : un compte créé par formulaire mais jamais confirmé l'est maintenant
+        $user->setIsVerified(true);
+        $entityManager->flush();
+
+        // On connecte l'utilisateur sur le firewall "main" (le UserChecker refuse les comptes désactivés)
+        try {
+            $security->login($user, 'form_login', 'main');
+        } catch (AccountStatusException $e) {
+            $this->addFlash('error', $e->getMessageKey());
+
+            return $this->redirectToRoute('app_login');
+        }
 
         return $this->redirectToRoute('home_page');
     }

@@ -143,6 +143,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    /**
+     * Un compte est désactivé dès que la date "Désactivé le" est atteinte.
+     */
+    public function isInactive(): bool
+    {
+        return $this->inactivated_at !== null && $this->inactivated_at <= new \DateTimeImmutable();
+    }
+
 
     /**
      * A visual identifier that represents this user.
