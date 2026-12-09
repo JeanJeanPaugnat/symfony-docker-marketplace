@@ -20,7 +20,7 @@ class GoogleController extends AbstractController
     {
         // Redirige vers Google
         return $clientRegistry
-            ->getClient('google') // clé définie dans config/packages/knpu_oauth2_client.yaml
+            ->getClient('google')
             ->redirect(['profile', 'email'], []);
     }
 
@@ -71,7 +71,7 @@ class GoogleController extends AbstractController
             $entityManager->flush();
         }
 
-        // 3. On connecte l'utilisateur sur le firewall "main"
+        // On connecte l'utilisateur sur le firewall "main"
         $security->login($user, 'form_login', 'main');
 
         return $this->redirectToRoute('home_page');

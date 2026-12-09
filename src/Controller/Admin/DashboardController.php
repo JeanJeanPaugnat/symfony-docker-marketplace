@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 
 use App\Controller\Admin\UserCrudController;
+use App\Controller\Admin\FilterCrudController;
 
 #[AdminDashboard(routePath: '/admin/{_locale}', routeName: 'admin',
     routeOptions: [
@@ -61,5 +62,6 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkToDashboard('Dashboard', 'fa fa-home');
 
         yield MenuItem::linkTo(UserCrudController::class, 'Users', 'fas fa-users');
+        yield MenuItem::linkTo(FilterCrudController::class, 'Filters', 'fas fa-filter');
     }
 }

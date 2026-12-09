@@ -8,6 +8,7 @@ use App\Repository\LikeRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -58,11 +59,16 @@ class UserController extends AbstractController
     }
 
     #[Route('/user/{id}/follow', name:'app_follow_user', methods:['POST'])]
-    public function followUser(UserRepository $userRepository, EntityManagerInterface $entityManager, FollowRepository $followRepository, int $id): Response
+    public function followUser(UserRepository $userRepository, EntityManagerInterface $entityManager, FollowRepository $followRepository, Request $request, int $id): Response
     {
         $currentUser = $this->getUser();
         if(!$currentUser instanceof User) {
             throw $this->createAccessDeniedException('Connectez-vous pour vous abonner à un utilisateur.');
+        }
+
+        $csrfToken = $request->request->get('_token');
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('follow_user_' . $id, $csrfToken)) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
         }
         
         $user = $userRepository->find($id);

@@ -13,6 +13,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
+use App\Service\P5FilterValidator;
+
 use App\Entity\Filter;
 use App\Entity\User;
 use App\Entity\Like;
@@ -21,17 +23,10 @@ use App\Repository\LikeRepository;
 
 class FilterController extends AbstractController
 {
-
-    // ??
-    #[Route('/filter', name: 'app_filter', methods:'POST')]
-    public function index(FilterRepository $FilterRepository): Response
-    {
-        $filters = $FilterRepository->findAll();
-        
-        // return $this->render('filter/index.html.twig', [
-        //     'controller_name' => 'FilterController',
-        // ]);
-        return $this->json($filters);
+    // Le validateur est injecté une seule fois ici, puis accessible via $this->validator
+    public function __construct(
+        private P5FilterValidator $validator,
+    ) {
     }
 
     #[Route('/filter/{id}', name: 'app_get_filter', methods: ['GET'], requirements: ['id' => '\d+'])]
@@ -54,12 +49,53 @@ class FilterController extends AbstractController
         ]);
     }
 
+    #[Route('/filter/{id}/delete', name: 'app_delete_filter', methods:['POST'], requirements: ['id' => '\d+'])]
+    public function deleteFilter(FilterRepository $FilterRepository, Request $request, EntityManagerInterface $entityManager, int $id): Response
+    {
+
+        $filter = $FilterRepository->find($id);
+        if (!$filter) {
+            throw $this->createNotFoundException('Filter not found');
+        }
+
+        $csrfToken = $request->request->get('_token');
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('delete_filter_' . $id, $csrfToken)) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
+        $user = $this->getUser();
+        if (!$user instanceof User || $filter->getUserId()?->getId() !== $user->getId()) {
+            throw $this->createAccessDeniedException('Seul le propriétaire peut supprimer ce filtre.');
+        }
+
+        $filePath = $this->getDownloadPath($filter);
+        $thumbnailPath = $this->getThumbnailPath($filter);
+
+        $entityManager->remove($filter);
+        $entityManager->flush();
+
+        $filesystem = new Filesystem();
+        if ($filePath !== null) {
+            $filesystem->remove($filePath);
+        }
+        if ($thumbnailPath !== null) {
+            $filesystem->remove($thumbnailPath);
+        }
+
+        return $this->redirectToRoute('home_page');
+    }
+
     #[Route('/filter/{id}/like', name: 'app_like_filter', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function likeFilter(FilterRepository $FilterRepository, EntityManagerInterface $entityManager, LikeRepository $likeRepository, int $id): Response
+    public function likeFilter(FilterRepository $FilterRepository, EntityManagerInterface $entityManager, LikeRepository $likeRepository, Request $request, int $id): Response
     {
         $currentUser = $this->getUser();
         if(!$currentUser instanceof User) {
             throw $this->createAccessDeniedException('Connectez-vous pour liker un filtre.');
+        }
+
+        $csrfToken = $request->request->get('_token');
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('like_filter_' . $id, $csrfToken)) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
         }
 
         $filter = $FilterRepository->find($id);
@@ -171,6 +207,7 @@ class FilterController extends AbstractController
         $entityManager->persist($newFilter);
         $entityManager->flush();
 
+
         return $this->redirectToRoute('home_page');
     }
 
@@ -210,6 +247,7 @@ class FilterController extends AbstractController
             $filesystem->remove($oldThumbnailPath);
         }
 
+
         return $this->redirectToRoute('app_get_filter', ['id' => $id]);
     }
 
@@ -229,9 +267,10 @@ class FilterController extends AbstractController
         }
 
         $filterExtension = strtolower($filterFile->getClientOriginalExtension());
-        if (!in_array($filterExtension, ['js', 'p5js'], true)) {
-            throw new BadRequestHttpException('Le fichier du filtre doit être un fichier .js ou .p5js.');
+        if (!in_array($filterExtension, ['js'], true)) {
+            throw new BadRequestHttpException('Le fichier du filtre doit être un fichier .js.');
         }
+
 
         $thumbnailExtension = match ($thumbnailFile->getMimeType()) {
             'image/jpeg' => 'jpg',
@@ -245,6 +284,8 @@ class FilterController extends AbstractController
         $uploadDirectory = $this->getUploadDirectory();
         $thumbnailDirectory = $uploadDirectory . DIRECTORY_SEPARATOR . 'thumbnails';
         (new Filesystem())->mkdir([$uploadDirectory, $thumbnailDirectory]);
+
+        $this->validator->validate($filterFile);
 
         $thumbnailFile->move($thumbnailDirectory, $thumbnailFilename);
         $filterFile->move($uploadDirectory, $filename);

@@ -69,6 +69,11 @@ class ProfileController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
+        $csrfToken = $request->request->get('_token');
+        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('profile_update', $csrfToken)) {
+            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        }
+
         $username = trim($request->request->get('username'));
         $email = trim($request->request->get('email'));
 

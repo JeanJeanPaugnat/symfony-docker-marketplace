@@ -13,3 +13,8 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+###> uploads (fichiers des utilisateurs, jamais versionnés) ###
+/uploads/*
+!/uploads/.gitkeep
+###< uploads ###

@@ -12,6 +12,13 @@
             <a href="" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
                 Modifier
             </a>
+
+            <form method="post" action="{{ path('app_delete_filter', {id: filter.id}) }}" onsubmit="return confirm('Supprimer ce filtre ?');">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete_filter_' ~ filter.id) }}">
+                <button type="submit" class="border border-white/10 px-3 py-2 text-sm font-medium text-neutral-300 transition hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-white">
+                    Supprimer
+                </button>
+            </form>
         {% endif %}
     </div>
         <article class="overflow-hidden bg-[#161618] shadow-lg shadow-black/20">
@@ -53,6 +60,7 @@
 
                 <div class="mt-8 flex flex-wrap gap-6 border-t border-white/10 pt-5 text-sm text-neutral-400">
                     <form method="POST" action="{{ path('app_like_filter', {id: filter.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('like_filter_' ~ filter.id) }}">
                         <button
                             type="submit"
                             aria-pressed="{{ isLiked ? 'true' : 'false' }}"
