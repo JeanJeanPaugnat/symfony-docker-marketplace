@@ -2,37 +2,32 @@
 
 namespace App\Controller;
 
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\HttpFoundation\Request;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-
-use App\Service\P5FilterValidator;
-
 use App\Entity\Filter;
-use App\Entity\User;
 use App\Entity\Like;
+use App\Entity\User;
 use App\Repository\FilterRepository;
 use App\Repository\LikeRepository;
+use App\Service\FilterStorage;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\Routing\Attribute\Route;
 
 class FilterController extends AbstractController
 {
-    // Le validateur est injecté une seule fois ici, puis accessible via $this->validator
     public function __construct(
-        private P5FilterValidator $validator,
+        private FilterStorage $storage,
     ) {
     }
 
     #[Route('/filter/{id}', name: 'app_get_filter', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function getFilters(FilterRepository $FilterRepository, LikeRepository $likeRepository, int $id): Response
+    public function getFilters(FilterRepository $filterRepository, LikeRepository $likeRepository, int $id): Response
     {
-        $filter = $FilterRepository->find($id);
+        $filter = $filterRepository->find($id);
         if (!$filter) {
             throw $this->createNotFoundException('Filter not found');
         }
@@ -44,16 +39,15 @@ class FilterController extends AbstractController
             'filter' => $filter,
             'likesCount' => $likeRepository->count(['filter_id' => $filter]),
             'isLiked' => $isLiked,
-            'downloadAvailable' => $this->getDownloadPath($filter) !== null,
-            'thumbnailAvailable' => $this->getThumbnailPath($filter) !== null,
+            'downloadAvailable' => $this->storage->filterPath($filter) !== null,
+            'thumbnailAvailable' => $this->storage->thumbnailPath($filter) !== null,
         ]);
     }
 
     #[Route('/filter/{id}/delete', name: 'app_delete_filter', methods:['POST'], requirements: ['id' => '\d+'])]
-    public function deleteFilter(FilterRepository $FilterRepository, Request $request, EntityManagerInterface $entityManager, int $id): Response
+    public function deleteFilter(FilterRepository $filterRepository, Request $request, EntityManagerInterface $entityManager, int $id): Response
     {
-
-        $filter = $FilterRepository->find($id);
+        $filter = $filterRepository->find($id);
         if (!$filter) {
             throw $this->createNotFoundException('Filter not found');
         }
@@ -68,25 +62,19 @@ class FilterController extends AbstractController
             throw $this->createAccessDeniedException('Seul le propriétaire peut supprimer ce filtre.');
         }
 
-        $filePath = $this->getDownloadPath($filter);
-        $thumbnailPath = $this->getThumbnailPath($filter);
+        $filePath = $this->storage->filterPath($filter);
+        $thumbnailPath = $this->storage->thumbnailPath($filter);
 
         $entityManager->remove($filter);
         $entityManager->flush();
 
-        $filesystem = new Filesystem();
-        if ($filePath !== null) {
-            $filesystem->remove($filePath);
-        }
-        if ($thumbnailPath !== null) {
-            $filesystem->remove($thumbnailPath);
-        }
+        $this->storage->remove($filePath, $thumbnailPath);
 
         return $this->redirectToRoute('home_page');
     }
 
     #[Route('/filter/{id}/like', name: 'app_like_filter', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function likeFilter(FilterRepository $FilterRepository, EntityManagerInterface $entityManager, LikeRepository $likeRepository, Request $request, int $id): Response
+    public function likeFilter(FilterRepository $filterRepository, EntityManagerInterface $entityManager, LikeRepository $likeRepository, Request $request, int $id): Response
     {
         $currentUser = $this->getUser();
         if(!$currentUser instanceof User) {
@@ -98,7 +86,7 @@ class FilterController extends AbstractController
             throw $this->createAccessDeniedException('Token CSRF invalide.');
         }
 
-        $filter = $FilterRepository->find($id);
+        $filter = $filterRepository->find($id);
         if (!$filter) {
             throw $this->createNotFoundException('Filter not found');
         }
@@ -131,7 +119,6 @@ class FilterController extends AbstractController
         return $this->render('filter/modal.html.twig');
     }
 
-
     #[Route('/filter/{id}/download', name: 'app_download_filter', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function downloadFilter(FilterRepository $filterRepository, EntityManagerInterface $entityManager, int $id): BinaryFileResponse
     {
@@ -140,7 +127,7 @@ class FilterController extends AbstractController
             throw $this->createNotFoundException('Filter not found');
         }
 
-        $filePath = $this->getDownloadPath($filter);
+        $filePath = $this->storage->filterPath($filter);
         if ($filePath === null) {
             throw $this->createNotFoundException('Filter file not found');
         }
@@ -162,7 +149,7 @@ class FilterController extends AbstractController
             throw $this->createNotFoundException('Filter not found');
         }
 
-        $filePath = $this->getThumbnailPath($filter);
+        $filePath = $this->storage->thumbnailPath($filter);
         if ($filePath === null) {
             throw $this->createNotFoundException('Filter thumbnail not found');
         }
@@ -193,20 +180,22 @@ class FilterController extends AbstractController
             throw new BadRequestHttpException('La description du filtre est invalide.');
         }
 
-        $uploadedFiles = $this->storeUploadedFiles($request);
+        $storedFiles = $this->storage->store(
+            $request->files->get('filter_file'),
+            $request->files->get('thumbnail_file'),
+        );
 
         $newFilter = (new Filter())
             ->setTitle(trim($title))
             ->setDescription($description)
-            ->setThumbnailFilename($uploadedFiles['thumbnailFilename'])
-            ->setFilename($uploadedFiles['filename'])
+            ->setThumbnailFilename($storedFiles['thumbnailFilename'])
+            ->setFilename($storedFiles['filename'])
             ->setDownloadsCount(0)
             ->setCreatedAt(new \DateTimeImmutable())
             ->setUserId($user);
 
         $entityManager->persist($newFilter);
         $entityManager->flush();
-
 
         return $this->redirectToRoute('home_page');
     }
@@ -229,114 +218,20 @@ class FilterController extends AbstractController
             throw $this->createAccessDeniedException('Token CSRF invalide.');
         }
 
-        $oldFilePath = $this->getDownloadPath($filter);
-        $oldThumbnailPath = $this->getThumbnailPath($filter);
-        $uploadedFiles = $this->storeUploadedFiles($request);
+        $oldFilePath = $this->storage->filterPath($filter);
+        $oldThumbnailPath = $this->storage->thumbnailPath($filter);
+        $storedFiles = $this->storage->store(
+            $request->files->get('filter_file'),
+            $request->files->get('thumbnail_file'),
+        );
 
         $filter
-            ->setFilename($uploadedFiles['filename'])
-            ->setThumbnailFilename($uploadedFiles['thumbnailFilename']);
+            ->setFilename($storedFiles['filename'])
+            ->setThumbnailFilename($storedFiles['thumbnailFilename']);
         $entityManager->flush();
 
-        $filesystem = new Filesystem();
-        if ($oldFilePath !== null) {
-            $filesystem->remove($oldFilePath);
-        }
-        if ($oldThumbnailPath !== null) {
-            $filesystem->remove($oldThumbnailPath);
-        }
-
+        $this->storage->remove($oldFilePath, $oldThumbnailPath);
 
         return $this->redirectToRoute('app_get_filter', ['id' => $id]);
-    }
-
-    /**
-     * @return array{filename: string, thumbnailFilename: string}
-     */
-    private function storeUploadedFiles(Request $request): array
-    {
-        $filterFile = $request->files->get('filter_file');
-        $thumbnailFile = $request->files->get('thumbnail_file');
-
-        if (!$filterFile instanceof UploadedFile || !$filterFile->isValid()) {
-            throw new BadRequestHttpException('Le fichier du filtre est manquant ou invalide.');
-        }
-        if (!$thumbnailFile instanceof UploadedFile || !$thumbnailFile->isValid()) {
-            throw new BadRequestHttpException('La miniature est manquante ou invalide.');
-        }
-
-        $filterExtension = strtolower($filterFile->getClientOriginalExtension());
-        if (!in_array($filterExtension, ['js'], true)) {
-            throw new BadRequestHttpException('Le fichier du filtre doit être un fichier .js.');
-        }
-
-
-        $thumbnailExtension = match ($thumbnailFile->getMimeType()) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => throw new BadRequestHttpException('La miniature doit être une image JPG, PNG ou WEBP.'),
-        };
-
-        $filename = bin2hex(random_bytes(16)) . '.' . $filterExtension;
-        $thumbnailFilename = bin2hex(random_bytes(16)) . '.' . $thumbnailExtension;
-        $uploadDirectory = $this->getUploadDirectory();
-        $thumbnailDirectory = $uploadDirectory . DIRECTORY_SEPARATOR . 'thumbnails';
-        (new Filesystem())->mkdir([$uploadDirectory, $thumbnailDirectory]);
-
-        $this->validator->validate($filterFile);
-
-        $thumbnailFile->move($thumbnailDirectory, $thumbnailFilename);
-        $filterFile->move($uploadDirectory, $filename);
-
-        return [
-            'filename' => $filename,
-            'thumbnailFilename' => $thumbnailFilename,
-        ];
-    }
-
-    private function getDownloadPath(Filter $filter): ?string
-    {
-        $filename = $filter->getFilename();
-        if (!$filename || basename($filename) !== $filename || str_contains($filename, '\\')) {
-            return null;
-        }
-
-        $uploadDirectory = realpath($this->getUploadDirectory());
-        if ($uploadDirectory === false) {
-            return null;
-        }
-
-        $filePath = realpath($uploadDirectory . DIRECTORY_SEPARATOR . $filename);
-        if ($filePath === false || !is_file($filePath) || !str_starts_with($filePath, $uploadDirectory . DIRECTORY_SEPARATOR)) {
-            return null;
-        }
-
-        return $filePath;
-    }
-
-    private function getThumbnailPath(Filter $filter): ?string
-    {
-        $filename = $filter->getThumbnailFilename();
-        if (!$filename || basename($filename) !== $filename || str_contains($filename, '\\')) {
-            return null;
-        }
-
-        $thumbnailDirectory = realpath($this->getUploadDirectory() . DIRECTORY_SEPARATOR . 'thumbnails');
-        if ($thumbnailDirectory === false) {
-            return null;
-        }
-
-        $filePath = realpath($thumbnailDirectory . DIRECTORY_SEPARATOR . $filename);
-        if ($filePath === false || !is_file($filePath) || !str_starts_with($filePath, $thumbnailDirectory . DIRECTORY_SEPARATOR)) {
-            return null;
-        }
-
-        return $filePath;
-    }
-
-    private function getUploadDirectory(): string
-    {
-        return rtrim($this->getParameter('app.filter_upload_directory'), DIRECTORY_SEPARATOR);
     }
 }
