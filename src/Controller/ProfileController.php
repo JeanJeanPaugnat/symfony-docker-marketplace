@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Form\ProfileType;
 use App\Repository\UserRepository;
 use App\Service\ProfileViewBuilder;
 use Doctrine\ORM\EntityManagerInterface;
@@ -12,9 +13,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Validator\Constraint;
-use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class ProfileController extends AbstractController
 {
@@ -49,7 +47,6 @@ class ProfileController extends AbstractController
         UserPasswordHasherInterface $userPasswordHasher,
         EntityManagerInterface $entityManager,
         UserRepository $userRepository,
-        ValidatorInterface $validator,
         Security $security,
     ): Response {
         $currentUser = $this->getUser();
@@ -57,36 +54,19 @@ class ProfileController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $csrfToken = $request->request->get('_token');
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('profile_update', $csrfToken)) {
-            throw $this->createAccessDeniedException('Token CSRF invalide.');
+        $form = $this->createForm(ProfileType::class);
+        $form->handleRequest($request);
+        if (!$form->isSubmitted()) {
+            return $this->profileError('Formulaire manquant.');
+        }
+        if (!$form->isValid()) {
+            return $this->profileError($form->getErrors(true)->current()->getMessage());
         }
 
-        $username = trim($request->request->getString('username'));
-        $email = trim($request->request->getString('email'));
-        $previousPassword = $request->request->getString('previousPassword');
-        $newPassword = $request->request->getString('newPassword');
-
-        $error = $this->firstViolation($validator, $username, [
-            new Assert\NotBlank(message: "Le nom d'utilisateur est obligatoire."),
-            new Assert\Length(max: 255, maxMessage: "Le nom d'utilisateur ne doit pas dépasser {{ limit }} caractères."),
-        ]) ?? $this->firstViolation($validator, $email, [
-            new Assert\NotBlank(message: "L'adresse e-mail est obligatoire."),
-            new Assert\Email(message: "L'adresse e-mail n'est pas valide."),
-            new Assert\Length(max: 180, maxMessage: "L'adresse e-mail ne doit pas dépasser {{ limit }} caractères."),
-        ]);
-        if ($newPassword !== '') {
-            $error ??= $this->firstViolation($validator, $newPassword, [
-                new Assert\Length(
-                    min: User::PASSWORD_MIN_LENGTH,
-                    max: 4096,
-                    minMessage: 'Le nouveau mot de passe doit contenir au moins {{ limit }} caractères.',
-                ),
-            ]);
-        }
-        if ($error !== null) {
-            return $this->profileError($error);
-        }
+        $username = (string) $form->get('username')->getData();
+        $email = (string) $form->get('email')->getData();
+        $previousPassword = (string) $form->get('previousPassword')->getData();
+        $newPassword = (string) $form->get('newPassword')->getData();
 
         $emailChanged = $email !== $currentUser->getEmail();
         $passwordChanged = $newPassword !== '';
@@ -130,16 +110,6 @@ class ProfileController extends AbstractController
         $this->addFlash('success', 'Profil mis à jour.');
 
         return $this->redirectToRoute('app_profile');
-    }
-
-    /**
-     * @param list<Constraint> $constraints
-     */
-    private function firstViolation(ValidatorInterface $validator, string $value, array $constraints): ?string
-    {
-        $violations = $validator->validate($value, $constraints);
-
-        return count($violations) > 0 ? (string) $violations->get(0)->getMessage() : null;
     }
 
     private function profileError(string $message): Response
