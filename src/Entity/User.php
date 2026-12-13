@@ -61,15 +61,19 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $inactivated_at = null;
 
+    /** @var Collection<int, Filter> */
     #[ORM\OneToMany(targetEntity: Filter::class, mappedBy: 'user_id')]
     private Collection $filters;
 
+    /** @var Collection<int, Like> */
     #[ORM\OneToMany(targetEntity: Like::class, mappedBy: 'user_id')]
     private Collection $likes;
 
+    /** @var Collection<int, Follow> */
     #[ORM\OneToMany(targetEntity: Follow::class, mappedBy: 'follower_id')]
     private Collection $following;
 
+    /** @var Collection<int, Follow> */
     #[ORM\OneToMany(targetEntity: Follow::class, mappedBy: 'following_id')]
     private Collection $followers;
 

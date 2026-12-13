@@ -4,7 +4,16 @@ namespace App\Service;
 
 use Peast\Peast;
 use Peast\Syntax\Exception as PeastSyntaxException;
+use Peast\Syntax\Node\AssignmentExpression;
+use Peast\Syntax\Node\CallExpression;
+use Peast\Syntax\Node\FunctionDeclaration;
+use Peast\Syntax\Node\Identifier;
+use Peast\Syntax\Node\ImportExpression;
+use Peast\Syntax\Node\Literal;
+use Peast\Syntax\Node\MemberExpression;
 use Peast\Syntax\Node\Node;
+use Peast\Syntax\Node\TemplateLiteral;
+use Peast\Syntax\Node\VariableDeclarator;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -100,33 +109,23 @@ final class P5FilterValidator
     {
         $foundFunctions = [];
 
-        $ast->traverse(function (Node $node) use (&$foundFunctions) {
-            switch ($node->getType()) {
-                // function setup() { ... }
-                case 'FunctionDeclaration':
-                    if ($node->getId() !== null) {
-                        $foundFunctions[] = $node->getId()->getName();
-                    }
-                    break;
+        $ast->traverse(function (Node $node) use (&$foundFunctions): void {
+            // function setup() { ... }   ou   const setup = () => { ... }
+            if (($node instanceof FunctionDeclaration || $node instanceof VariableDeclarator)
+                && $node->getId() instanceof Identifier) {
+                $foundFunctions[] = $node->getId()->getName();
+            }
 
-                // const setup = () => { ... }   ou   let draw = function () { ... }
-                case 'VariableDeclarator':
-                    if ($node->getId()->getType() === 'Identifier') {
-                        $foundFunctions[] = $node->getId()->getName();
-                    }
-                    break;
-
-                // setup = () => {}   ou mode instance p5 : p.setup = () => {}
-                case 'AssignmentExpression':
-                    $left = $node->getLeft();
-                    if ($left->getType() === 'Identifier') {
-                        $foundFunctions[] = $left->getName();
-                    } elseif ($left->getType() === 'MemberExpression'
-                        && !$left->getComputed()
-                        && $left->getProperty()->getType() === 'Identifier') {
-                        $foundFunctions[] = $left->getProperty()->getName();
-                    }
-                    break;
+            // setup = () => {}   ou mode instance p5 : p.setup = () => {}
+            if ($node instanceof AssignmentExpression) {
+                $left = $node->getLeft();
+                if ($left instanceof Identifier) {
+                    $foundFunctions[] = $left->getName();
+                } elseif ($left instanceof MemberExpression
+                    && !$left->getComputed()
+                    && $left->getProperty() instanceof Identifier) {
+                    $foundFunctions[] = $left->getProperty()->getName();
+                }
             }
         });
 
@@ -140,65 +139,58 @@ final class P5FilterValidator
     {
         $warnings = [];
 
-        $ast->traverse(function (Node $node) use (&$warnings) {
+        $ast->traverse(function (Node $node) use (&$warnings): void {
             $line = $node->getLocation()->getStart()->getLine();
 
-            switch ($node->getType()) {
-                // fetch(...), eval(...), et aussi les propriétés : document.cookie, navigator.sendBeacon
-                case 'Identifier':
-                    if (in_array($node->getName(), self::SUSPICIOUS, true)) {
-                        $warnings[] = sprintf('%s (ligne %d)', $node->getName(), $line);
-                    }
-                    break;
+            // fetch(...), eval(...), et aussi les propriétés : document.cookie, navigator.sendBeacon
+            if ($node instanceof Identifier && in_array($node->getName(), self::SUSPICIOUS, true)) {
+                $warnings[] = sprintf('%s (ligne %d)', $node->getName(), $line);
+            }
 
-                // Chaînes qui contiennent un nom suspect : window['fetch'], new Function('...')
-                case 'Literal':
-                    if (is_string($node->getValue()) && in_array($node->getValue(), self::SUSPICIOUS, true)) {
-                        $warnings[] = sprintf('chaîne "%s" (ligne %d)', $node->getValue(), $line);
-                    }
-                    break;
+            // Chaînes qui contiennent un nom suspect : window['fetch'], new Function('...')
+            if ($node instanceof Literal && in_array($node->getValue(), self::SUSPICIOUS, true)) {
+                $warnings[] = sprintf('chaîne "%s" (ligne %d)', $node->getValue(), $line);
+            }
 
-                // import('https://...') : charge du code externe
-                case 'ImportExpression':
-                    $warnings[] = sprintf('import() dynamique (ligne %d)', $line);
-                    break;
+            // import('https://...') : charge du code externe
+            if ($node instanceof ImportExpression) {
+                $warnings[] = sprintf('import() dynamique (ligne %d)', $line);
+            }
 
-                case 'MemberExpression':
-                    $object = $node->getObject();
-                    $property = $node->getProperty();
+            if ($node instanceof MemberExpression) {
+                $object = $node->getObject();
+                $property = $node->getProperty();
 
-                    // window['fe' + 'tch'] : accès calculé sur un objet global = tentative de contournement
-                    if ($node->getComputed()
-                        && $object->getType() === 'Identifier'
-                        && in_array($object->getName(), self::GLOBAL_OBJECTS, true)
-                        && $property->getType() !== 'Literal') {
-                        $warnings[] = sprintf('accès dynamique à %s[...] (ligne %d)', $object->getName(), $line);
-                    }
+                // window['fe' + 'tch'] : accès calculé sur un objet global = tentative de contournement
+                if ($node->getComputed()
+                    && $object instanceof Identifier
+                    && in_array($object->getName(), self::GLOBAL_OBJECTS, true)
+                    && !$property instanceof Literal) {
+                    $warnings[] = sprintf('accès dynamique à %s[...] (ligne %d)', $object->getName(), $line);
+                }
 
-                    // [].constructor.constructor('code') redonne accès à Function sans écrire son nom.
-                    // Les classes restent autorisées : "constructor() {}" n'est pas un MemberExpression.
-                    $propertyName = match (true) {
-                        !$node->getComputed() && $property->getType() === 'Identifier' => $property->getName(),
-                        $node->getComputed() && $property->getType() === 'Literal' => $property->getValue(),
-                        default => null,
-                    };
-                    if ($propertyName === 'constructor') {
-                        $warnings[] = sprintf('accès à .constructor (ligne %d)', $line);
-                    }
-                    break;
+                // [].constructor.constructor('code') redonne accès à Function sans écrire son nom.
+                // Les classes restent autorisées : "constructor() {}" n'est pas un MemberExpression.
+                $propertyName = match (true) {
+                    !$node->getComputed() && $property instanceof Identifier => $property->getName(),
+                    $node->getComputed() && $property instanceof Literal => $property->getValue(),
+                    default => null,
+                };
+                if ($propertyName === 'constructor') {
+                    $warnings[] = sprintf('accès à .constructor (ligne %d)', $line);
+                }
+            }
 
-                // setTimeout('code', ...) : une chaîne passée ici est évaluée comme eval()
-                case 'CallExpression':
-                    $callee = $node->getCallee();
-                    $firstArgument = $node->getArguments()[0] ?? null;
-                    if ($callee->getType() === 'Identifier'
-                        && in_array($callee->getName(), self::STRING_EVALUATORS, true)
-                        && $firstArgument !== null
-                        && ($firstArgument->getType() === 'TemplateLiteral'
-                            || ($firstArgument->getType() === 'Literal' && is_string($firstArgument->getValue())))) {
-                        $warnings[] = sprintf('%s avec du code en chaîne (ligne %d)', $callee->getName(), $line);
-                    }
-                    break;
+            // setTimeout('code', ...) : une chaîne passée ici est évaluée comme eval()
+            if ($node instanceof CallExpression) {
+                $callee = $node->getCallee();
+                $firstArgument = $node->getArguments()[0] ?? null;
+                if ($callee instanceof Identifier
+                    && in_array($callee->getName(), self::STRING_EVALUATORS, true)
+                    && ($firstArgument instanceof TemplateLiteral
+                        || ($firstArgument instanceof Literal && is_string($firstArgument->getValue())))) {
+                    $warnings[] = sprintf('%s avec du code en chaîne (ligne %d)', $callee->getName(), $line);
+                }
             }
         });
 
