@@ -32,7 +32,21 @@ services:
   database:
     ports:
       - "3306"
+    volumes:
+      # crée la base de test au premier démarrage (voir le script)
+      - ./docker/db/init:/docker-entrypoint-initdb.d:ro
 ###< doctrine/doctrine-bundle ###
+
+  # Outil de dev uniquement : n'est pas lancé avec compose.prod.yaml
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    environment:
+      PMA_HOST: database
+    ports:
+      # accessible seulement depuis ta machine, pas depuis le réseau local
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - database
 
 ###> symfony/mailer ###
   mailer:

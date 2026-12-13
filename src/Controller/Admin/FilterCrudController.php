@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Filter;
+use App\Service\FilterStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -16,14 +17,11 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Filesystem\Filesystem;
 
 class FilterCrudController extends AbstractCrudController
 {
     public function __construct(
-        #[Autowire('%app.filter_upload_directory%')]
-        private string $uploadDirectory,
+        private FilterStorage $storage,
     ) {
     }
 
@@ -71,39 +69,15 @@ class FilterCrudController extends AbstractCrudController
 
     /**
      * Supprime aussi le fichier du filtre et sa miniature sur le disque,
-     * comme le fait FilterController::delete.
+     * comme le fait FilterController::deleteFilter.
      */
     public function deleteEntity(EntityManagerInterface $entityManager, $entityInstance): void
     {
-        $filePath = $this->safePath($this->uploadDirectory, $entityInstance->getFilename());
-        $thumbnailPath = $this->safePath($this->uploadDirectory . DIRECTORY_SEPARATOR . 'thumbnails', $entityInstance->getThumbnailFilename());
+        $filePath = $this->storage->filterPath($entityInstance);
+        $thumbnailPath = $this->storage->thumbnailPath($entityInstance);
 
         parent::deleteEntity($entityManager, $entityInstance);
 
-        $filesystem = new Filesystem();
-        foreach ([$filePath, $thumbnailPath] as $path) {
-            if ($path !== null) {
-                $filesystem->remove($path);
-            }
-        }
-    }
-
-    private function safePath(string $directory, ?string $filename): ?string
-    {
-        if (!$filename || basename($filename) !== $filename || str_contains($filename, '\\')) {
-            return null;
-        }
-
-        $directory = realpath($directory);
-        if ($directory === false) {
-            return null;
-        }
-
-        $path = realpath($directory . DIRECTORY_SEPARATOR . $filename);
-        if ($path === false || !is_file($path) || !str_starts_with($path, $directory . DIRECTORY_SEPARATOR)) {
-            return null;
-        }
-
-        return $path;
+        $this->storage->remove($filePath, $thumbnailPath);
     }
 }

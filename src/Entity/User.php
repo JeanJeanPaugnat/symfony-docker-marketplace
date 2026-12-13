@@ -10,18 +10,24 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
 #[UniqueEntity(fields: ['email'], message: 'There is already an account with this email')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    public const PASSWORD_MIN_LENGTH = 8;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
+    #[Assert\NotBlank(message: "L'adresse e-mail est obligatoire.")]
+    #[Assert\Email(message: "L'adresse e-mail n'est pas valide.")]
+    #[Assert\Length(max: 180)]
     private ?string $email = null;
 
     /**
@@ -36,8 +42,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?string $password = null;
 
-    
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: "Le nom d'utilisateur est obligatoire.")]
+    #[Assert\Length(max: 255)]
     private ?string $username = null;
 
 
@@ -141,6 +148,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->inactivated_at = $inactivated_at;
 
         return $this;
+    }
+
+    /**
+     * Un compte est désactivé dès que la date "Désactivé le" est atteinte.
+     */
+    public function isInactive(): bool
+    {
+        return $this->inactivated_at !== null && $this->inactivated_at <= new \DateTimeImmutable();
     }
 
 

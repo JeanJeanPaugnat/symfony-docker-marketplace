@@ -2,24 +2,21 @@
 
 namespace App\Controller;
 
+use App\Repository\FilterRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use App\Repository\FilterRepository;
 
 class HomeController extends AbstractController
 {
     #[Route('/', name: 'home_page')]
-    public function index(FilterRepository $FilterRepository): Response
+    public function index(FilterRepository $filterRepository, Request $request): Response
     {
-        
-        $filters = $FilterRepository->findAll();
-        // dd($filters);
-
+        $page = max(1, $request->query->getInt('page', 1));
 
         return $this->render('home.html.twig', [
-            'filters' => $filters,
-
+            'filters' => $filterRepository->findLatestPaginated($page),
         ]);
     }
 }

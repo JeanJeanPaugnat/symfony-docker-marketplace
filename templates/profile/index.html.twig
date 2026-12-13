@@ -10,6 +10,9 @@
     {% set toggleLikes = true %}
 
     <main class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
+        {% for message in app.flashes('success') %}
+            <p class="mb-6 bg-green-950/40 p-3.5 text-sm text-green-400">{{ message }}</p>
+        {% endfor %}
         <section class="bg-[#161618] p-6 sm:p-8" aria-labelledby="profile-heading">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
                 <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-purple-500/15 text-3xl font-bold text-purple-300" aria-hidden="true">
