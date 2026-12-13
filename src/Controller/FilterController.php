@@ -5,11 +5,13 @@ namespace App\Controller;
 use App\Entity\Filter;
 use App\Entity\Like;
 use App\Entity\User;
+use App\Form\FilterType;
 use App\Repository\FilterRepository;
 use App\Repository\LikeRepository;
 use App\Service\FilterStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -165,29 +167,18 @@ class FilterController extends AbstractController
             throw $this->createAccessDeniedException('Connectez-vous pour publier un filtre.');
         }
 
-        $csrfToken = $request->request->get('_token');
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('create_filter', $csrfToken)) {
-            throw $this->createAccessDeniedException('Token CSRF invalide.');
-        }
-
-        $title = $request->request->get('title');
-        $description = $request->request->get('description');
-
-        if (!is_string($title) || trim($title) === '') {
-            throw new BadRequestHttpException('Le titre du filtre est obligatoire.');
-        }
-        if ($description !== null && !is_string($description)) {
-            throw new BadRequestHttpException('La description du filtre est invalide.');
-        }
+        $form = $this->createForm(FilterType::class);
+        $form->handleRequest($request);
+        $this->assertFormValid($form);
 
         $storedFiles = $this->storage->store(
-            $request->files->get('filter_file'),
-            $request->files->get('thumbnail_file'),
+            $form->get('filter_file')->getData(),
+            $form->get('thumbnail_file')->getData(),
         );
 
         $newFilter = (new Filter())
-            ->setTitle(trim($title))
-            ->setDescription($description)
+            ->setTitle($form->get('title')->getData())
+            ->setDescription($form->get('description')->getData())
             ->setThumbnailFilename($storedFiles['thumbnailFilename'])
             ->setFilename($storedFiles['filename'])
             ->setDownloadsCount(0)
@@ -213,16 +204,18 @@ class FilterController extends AbstractController
             throw $this->createAccessDeniedException('Seul le propriétaire du filtre peut modifier ses fichiers.');
         }
 
-        $csrfToken = $request->request->get('_token');
-        if (!is_string($csrfToken) || !$this->isCsrfTokenValid('filter_files_' . $id, $csrfToken)) {
-            throw $this->createAccessDeniedException('Token CSRF invalide.');
-        }
+        $form = $this->createForm(FilterType::class, null, [
+            'with_details' => false,
+            'csrf_token_id' => 'filter_files_' . $id,
+        ]);
+        $form->handleRequest($request);
+        $this->assertFormValid($form);
 
         $oldFilePath = $this->storage->filterPath($filter);
         $oldThumbnailPath = $this->storage->thumbnailPath($filter);
         $storedFiles = $this->storage->store(
-            $request->files->get('filter_file'),
-            $request->files->get('thumbnail_file'),
+            $form->get('filter_file')->getData(),
+            $form->get('thumbnail_file')->getData(),
         );
 
         $filter
@@ -233,5 +226,15 @@ class FilterController extends AbstractController
         $this->storage->remove($oldFilePath, $oldThumbnailPath);
 
         return $this->redirectToRoute('app_get_filter', ['id' => $id]);
+    }
+
+    private function assertFormValid(FormInterface $form): void
+    {
+        if (!$form->isSubmitted()) {
+            throw new BadRequestHttpException('Formulaire manquant.');
+        }
+        if (!$form->isValid()) {
+            throw new BadRequestHttpException($form->getErrors(true)->current()->getMessage());
+        }
     }
 }
