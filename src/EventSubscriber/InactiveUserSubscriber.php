@@ -6,6 +6,7 @@ use App\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -43,8 +44,9 @@ final class InactiveUserSubscriber implements EventSubscriberInterface
         $this->security->logout(false);
 
         $request = $event->getRequest();
-        if ($request->hasSession()) {
-            $request->getSession()->getFlashBag()->add('error', 'Ce compte a été désactivé.');
+        $session = $request->hasSession() ? $request->getSession() : null;
+        if ($session instanceof FlashBagAwareSessionInterface) {
+            $session->getFlashBag()->add('error', 'Ce compte a été désactivé.');
         }
 
         $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_login')));

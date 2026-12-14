@@ -45,10 +45,10 @@ class Filter
     #[ORM\Column(length: 255)]
     private ?string $thumbnail_filename = null;
 
+    // EXTRA_LAZY : "filter.likes|length" fait un COUNT au lieu de charger tous les likes
     /**
      * @var Collection<int, Like>
      */
-    // EXTRA_LAZY : "filter.likes|length" fait un COUNT au lieu de charger tous les likes
     #[ORM\OneToMany(targetEntity: Like::class, mappedBy: 'filter_id', cascade: ['remove'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
     private Collection $likes;
 
